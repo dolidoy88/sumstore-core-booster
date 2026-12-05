@@ -127,7 +127,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
       setGhCheckNote('Vui lòng nhập Repository theo định dạng username/ten-repo (vd: sumstore-vn/sumstore-core-booster).');
       return;
     }
-    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.4.1). Khi có tag v1.5.0 trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
+    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.4.4). Khi có tag v1.5.0 trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
   };
 
   const handleImportJson = () => {
@@ -279,7 +279,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
             </div>
             <h1 className="mt-1 text-lg font-bold tracking-tight">
               SumStore Core — {activeMeta.label}{' '}
-              <span className="text-xs font-medium text-slate-400">v1.4.1</span>
+              <span className="text-xs font-medium text-slate-400">v1.4.4</span>
             </h1>
             <p className="mt-0.5 text-xs text-slate-300">{activeMeta.subtitle}</p>
           </div>

@@ -3,7 +3,7 @@
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
  * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.4.1
+ * Version:           1.4.4
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.4.1';
+		public const VERSION = '1.4.4';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -2795,6 +2795,34 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			);
 
 			if ( is_wp_error( $response ) || 200 !== (int) wp_remote_retrieve_response_code( $response ) ) {
+				// Dự phòng: đọc trực tiếp file src/plugin/sumstore-core-booster.php trên nhánh main nếu repo chưa tạo Release.
+				$raw_headers           = $headers;
+				$raw_headers['Accept'] = 'application/vnd.github.raw+json';
+				$raw_res               = wp_remote_get(
+					'https://api.github.com/repos/' . $repo . '/contents/src/plugin/sumstore-core-booster.php',
+					array(
+						'timeout' => 10,
+						'headers' => $raw_headers,
+					)
+				);
+
+				if ( ! is_wp_error( $raw_res ) && 200 === (int) wp_remote_retrieve_response_code( $raw_res ) ) {
+					$raw_body = (string) wp_remote_retrieve_body( $raw_res );
+					if ( 1 === preg_match( '/^\s*\*\s*Version:\s*([0-9]+\.[0-9]+\.[0-9]+)/m', $raw_body, $ver_m ) ) {
+						$branch_ver = trim( $ver_m[1] );
+						$info       = array(
+							'version'      => $branch_ver,
+							'tag_name'     => 'v' . $branch_ver,
+							'html_url'     => 'https://github.com/' . $repo,
+							'package'      => 'https://api.github.com/repos/' . $repo . '/zipball/main',
+							'published_at' => gmdate( 'Y-m-d\TH:i:s\Z' ),
+							'changelog'    => 'Cập nhật trực tiếp từ nhánh main trên GitHub (v' . $branch_ver . ').',
+						);
+						set_site_transient( $transient_key, $info, 12 * HOUR_IN_SECONDS );
+						return $info;
+					}
+				}
+
 				set_site_transient( $transient_key, 'none', 15 * MINUTE_IN_SECONDS );
 				return null;
 			}
@@ -2965,7 +2993,22 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			}
 
 			$corrected_source = trailingslashit( $remote_source ) . trailingslashit( $expected_slug );
-			if ( trailingslashit( $source ) === $corrected_source ) {
+			$source_slash     = trailingslashit( $source );
+
+			// Nếu gói tải về là zipball toàn bộ repo (chứa src/plugin/sumstore-core-booster.php), chỉ trích xuất đúng 1 file plugin duy nhất.
+			$nested_plugin = $source_slash . 'src/plugin/sumstore-core-booster.php';
+			if ( ! $wp_filesystem->exists( $source_slash . 'sumstore-core-booster.php' ) && $wp_filesystem->exists( $nested_plugin ) ) {
+				if ( $wp_filesystem->is_dir( $corrected_source ) ) {
+					$wp_filesystem->delete( $corrected_source, true );
+				}
+				if ( $wp_filesystem->mkdir( $corrected_source ) && $wp_filesystem->copy( $nested_plugin, $corrected_source . 'sumstore-core-booster.php', true ) ) {
+					$wp_filesystem->delete( $source_slash, true );
+					return $corrected_source;
+				}
+				return new \WP_Error( 'sumstore_cb_extract_failed', 'Không thể tách file sumstore-core-booster.php từ gói zipball GitHub.' );
+			}
+
+			if ( $source_slash === $corrected_source ) {
 				return $source;
 			}
 
@@ -5627,7 +5670,7 @@ class SumStore_Core_Swatches_Pro {
     private $settings;
     private $opt_key = 'ss_swatches_pro_settings';
     private $product_meta_key = '_ss_product_color_images';
-    private $cache_ver = 'v34_';
+    private $cache_ver = 'v344_';
     private $rendered_loop_ids = array();
 
     public function __construct() {
@@ -5772,16 +5815,15 @@ class SumStore_Core_Swatches_Pro {
 
         $own_data = get_post_meta($product_id, $this->product_meta_key, true);
         if (is_array($own_data)) {
-            foreach ($own_data as $k => $img_id) {
-                if (intval($img_id) > 0) $map[(string)$k] = intval($img_id);
-            }
+            $this->extract_images_recursive($own_data, $map);
         }
 
         $legacy_keys = array(
             '_wvs_product_attributes', 'wvs_product_attributes',
             'woo_variation_swatches_product_settings', '_woo_variation_swatches_product_settings',
             '_wvs_pro_swatch_option', 'wvs_pro_swatch_option',
-            'swatch_type_options', '_swatch_type_options'
+            'swatch_type_options', '_swatch_type_options',
+            '_ux_product_swatches', '_ss_color_images', '_ss_swatch_images', '_sumstore_color_images'
         );
         foreach ($legacy_keys as $lkey) {
             $raw = get_post_meta($product_id, $lkey, true);
@@ -5794,7 +5836,13 @@ class SumStore_Core_Swatches_Pro {
             $all_pm = get_post_meta($product_id);
             if (is_array($all_pm)) {
                 foreach ($all_pm as $mk => $mvals) {
-                    if (stripos($mk, 'swatch') !== false || stripos($mk, 'wvs') !== false) {
+                    if (
+                        stripos($mk, 'swatch') !== false ||
+                        stripos($mk, 'wvs') !== false ||
+                        stripos($mk, 'color_img') !== false ||
+                        stripos($mk, 'color_image') !== false ||
+                        stripos($mk, 'variation_img') !== false
+                    ) {
                         $unser = maybe_unserialize($mvals[0]);
                         if (is_array($unser)) $this->extract_images_recursive($unser, $map);
                     }
@@ -5804,18 +5852,37 @@ class SumStore_Core_Swatches_Pro {
         return $map;
     }
 
+    private function register_resolved_image_key(&$map, $key, $img_id) {
+        $id = intval($img_id);
+        if ($id <= 0 || $key === '') return;
+        $k_str = (string)$key;
+        $k_low = mb_strtolower(trim(rawurldecode($k_str)), 'UTF-8');
+        $k_san = sanitize_title($k_str);
+        foreach (array($k_str, $k_low, $k_san) as $ck) {
+            if ($ck !== '' && !isset($map[$ck])) $map[$ck] = $id;
+        }
+        if (is_numeric($k_str)) {
+            $term_obj = get_term(intval($k_str));
+            if ($term_obj && !is_wp_error($term_obj)) {
+                if (!isset($map[$term_obj->slug])) $map[$term_obj->slug] = $id;
+                if (!isset($map[md5($term_obj->slug)])) $map[md5($term_obj->slug)] = $id;
+            }
+        }
+    }
+
     private function extract_images_recursive($arr, &$map, $parent_key = '') {
         if (!is_array($arr)) return;
         foreach (array('image_id', 'product_attribute_image', 'image', 'thumb_id', 'attachment_id', 'ux_image') as $ik) {
-            if (isset($arr[$ik]) && is_numeric($arr[$ik]) && intval($arr[$ik]) > 0 && $parent_key !== '') {
-                $id = intval($arr[$ik]);
-                if (!isset($map[(string)$parent_key])) $map[(string)$parent_key] = $id;
-                if (is_numeric($parent_key)) {
-                    $term_obj = get_term(intval($parent_key));
-                    if ($term_obj && !is_wp_error($term_obj)) {
-                        if (!isset($map[$term_obj->slug])) $map[$term_obj->slug] = $id;
-                        if (!isset($map[md5($term_obj->slug)])) $map[md5($term_obj->slug)] = $id;
-                    }
+            if (isset($arr[$ik]) && $parent_key !== '') {
+                $val = $arr[$ik];
+                $id  = 0;
+                if (is_numeric($val) && intval($val) > 0) {
+                    $id = intval($val);
+                } elseif (is_string($val) && strpos($val, 'http') === 0 && function_exists('attachment_url_to_postid')) {
+                    $id = intval(attachment_url_to_postid($val));
+                }
+                if ($id > 0) {
+                    $this->register_resolved_image_key($map, $parent_key, $id);
                 }
             }
         }
@@ -5823,11 +5890,127 @@ class SumStore_Core_Swatches_Pro {
             if (is_array($v)) {
                 $next_parent = ($k === 'terms' || $k === 'attributes') ? $parent_key : (string)$k;
                 $this->extract_images_recursive($v, $map, $next_parent);
+            } elseif (is_numeric($v) && intval($v) > 0 && is_string($k) && !in_array($k, array('image_id', 'product_attribute_image', 'image', 'thumb_id', 'attachment_id', 'ux_image', 'size', 'width', 'height', 'show_tooltip', 'type'), true)) {
+                $cand_id = intval($v);
+                if (get_post_type($cand_id) === 'attachment') {
+                    $this->register_resolved_image_key($map, $k, $cand_id);
+                }
+            } elseif (is_string($v) && strpos($v, 'http') === 0 && is_string($k) && function_exists('attachment_url_to_postid')) {
+                $cand_id = intval(attachment_url_to_postid($v));
+                if ($cand_id > 0) {
+                    $this->register_resolved_image_key($map, $k, $cand_id);
+                }
             }
         }
     }
 
-    private function resolve_option_image_id($product, $attribute, $slug_or_val, $term_id = 0, $product_img_map = array(), $var_img_map = array()) {
+    private function get_gallery_matched_images($product, $options_info) {
+        $map = array();
+        if (!$product || !is_object($product) || empty($options_info)) return $map;
+
+        $att_ids = array();
+        if (method_exists($product, 'get_gallery_image_ids')) {
+            foreach ((array)$product->get_gallery_image_ids() as $gid) {
+                $gid = intval($gid);
+                if ($gid > 0) $att_ids[] = $gid;
+            }
+        }
+        if (method_exists($product, 'get_image_id')) {
+            $feat_id = intval($product->get_image_id());
+            if ($feat_id > 0) $att_ids[] = $feat_id;
+        }
+        $att_ids = array_values(array_unique($att_ids));
+        if (empty($att_ids)) return $map;
+
+        // Chuẩn hóa tên file, tiêu đề và alt của từng ảnh trong thư viện sản phẩm
+        $haystacks = array();
+        foreach ($att_ids as $aid) {
+            $file_path = get_attached_file($aid);
+            $fname     = $file_path ? pathinfo(basename($file_path), PATHINFO_FILENAME) : '';
+            if ($fname === '') {
+                $url = wp_get_attachment_url($aid);
+                if ($url) $fname = pathinfo(basename(parse_url($url, PHP_URL_PATH)), PATHINFO_FILENAME);
+            }
+            $fname = preg_replace('/-\d+x\d+$/', '', (string)$fname);
+            $title = get_the_title($aid);
+            $alt   = get_post_meta($aid, '_wp_attachment_image_alt', true);
+
+            $fn_norm  = trim(preg_replace('/[^a-z0-9]+/', ' ', $this->normalize_vn($fname)));
+            $all_norm = trim(preg_replace('/[^a-z0-9]+/', ' ', $this->normalize_vn($fname . ' ' . $title . ' ' . $alt)));
+
+            $haystacks[$aid] = array(
+                'fn'  => $fn_norm,
+                'all' => $all_norm,
+            );
+        }
+
+        // Sắp xếp màu dài nhất trước (vd: "xanh ngoc", "xanh dam", "xanh ya" trước "xanh", "trang")
+        $sorted_opts = array();
+        foreach ($options_info as $oi) {
+            $slug  = isset($oi['slug']) ? (string)$oi['slug'] : '';
+            $label = isset($oi['label']) ? (string)$oi['label'] : $slug;
+            $phrase = trim(preg_replace('/[^a-z0-9]+/', ' ', $this->normalize_vn($label)));
+            if ($phrase === '') $phrase = trim(preg_replace('/[^a-z0-9]+/', ' ', $this->normalize_vn($slug)));
+            if ($phrase === '') continue;
+            $sorted_opts[] = array(
+                'slug'   => $slug,
+                'label'  => $label,
+                'phrase' => $phrase,
+                'len'    => strlen($phrase),
+            );
+        }
+        usort($sorted_opts, function($a, $b) { return $b['len'] <=> $a['len']; });
+
+        $used_aids = array();
+        $distinctive_sub = array('ya', 'ngoc', 'bich', 'than', 'chuoi', 'reu', 'sen', 'dong', 'vit', 'bac', 'kem', 'be', 'tim', 'cam', 'vang', 'xam', 'ghi', 'nau', 'hong', 'den', 'do', 'trang');
+
+        foreach ($sorted_opts as $opt) {
+            $phrase  = $opt['phrase'];
+            $tokens  = array_values(array_filter(explode(' ', $phrase)));
+            $best_id = 0;
+            $best_sc = -1;
+
+            foreach ($haystacks as $aid => $hs) {
+                $sc = 0;
+                $re_full = '/(?:^| )' . preg_quote($phrase, '/') . '(?:$| )/';
+                if ($hs['fn'] !== '' && preg_match($re_full, $hs['fn'])) {
+                    $sc = 100;
+                    // Ưu tiên tên file kết thúc đúng bằng tên màu (vd: reaper-trang hơn reaper-ya-trang)
+                    if (preg_match('/(?:^| )' . preg_quote($phrase, '/') . '$/', $hs['fn'])) $sc += 25;
+                } elseif ($hs['all'] !== '' && preg_match($re_full, $hs['all'])) {
+                    $sc = 70;
+                } elseif (count($tokens) >= 2 && $tokens[0] === 'xanh') {
+                    // Hỗ trợ tên file viết tắt bỏ chữ "xanh" (vd: "Reaper-ya-trang" cho màu "Xanh Ya")
+                    $sub = implode(' ', array_slice($tokens, 1));
+                    if (in_array($sub, $distinctive_sub, true) || strlen($sub) >= 3) {
+                        $re_sub = '/(?:^| )' . preg_quote($sub, '/') . '(?:$| )/';
+                        if ($hs['fn'] !== '' && preg_match($re_sub, $hs['fn'])) {
+                            $sc = 60;
+                        } elseif ($hs['all'] !== '' && preg_match($re_sub, $hs['all'])) {
+                            $sc = 45;
+                        }
+                    }
+                }
+
+                if ($sc <= 0) continue;
+                if (!isset($used_aids[$aid])) $sc += 40;
+                if ($sc > $best_sc) {
+                    $best_sc = $sc;
+                    $best_id = $aid;
+                }
+            }
+
+            if ($best_id > 0) {
+                $used_aids[$best_id] = true;
+                $this->register_resolved_image_key($map, $opt['slug'], $best_id);
+                $this->register_resolved_image_key($map, $opt['label'], $best_id);
+            }
+        }
+
+        return $map;
+    }
+
+    private function resolve_option_image_id($product, $attribute, $slug_or_val, $term_id = 0, $product_img_map = array(), $var_img_map = array(), $gallery_img_map = array()) {
         $slug_str = (string)$slug_or_val;
         $slug_low = mb_strtolower(trim(rawurldecode($slug_str)), 'UTF-8');
         $san_slug = sanitize_title($slug_str);
@@ -5839,8 +6022,15 @@ class SumStore_Core_Swatches_Pro {
                 return intval($product_img_map[$ck]);
             }
         }
-        if (isset($var_img_map[$slug_low]) && intval($var_img_map[$slug_low]) > 0) {
-            return intval($var_img_map[$slug_low]);
+        foreach ($candidates as $ck) {
+            if ($ck !== '' && isset($var_img_map[$ck]) && intval($var_img_map[$ck]) > 0) {
+                return intval($var_img_map[$ck]);
+            }
+        }
+        foreach ($candidates as $ck) {
+            if ($ck !== '' && isset($gallery_img_map[$ck]) && intval($gallery_img_map[$ck]) > 0) {
+                return intval($gallery_img_map[$ck]);
+            }
         }
         if ($term_id > 0) {
             foreach (array('product_attribute_image', 'ux_image', 'image', 'thumbnail_id') as $tk) {
@@ -5884,17 +6074,30 @@ class SumStore_Core_Swatches_Pro {
     private function get_variation_own_images($product, $attribute) {
         $map = array();
         if (!$product || !$product->is_type('variable')) return $map;
-        $wc_key = wc_variation_attribute_name($attribute);
+        $wc_key     = wc_variation_attribute_name($attribute);
+        $wc_key_low = strtolower($wc_key);
+        $attr_san   = sanitize_title($attribute);
         foreach ($product->get_children() as $vid) {
             $v_obj = wc_get_product($vid);
             if (!$v_obj) continue;
             $v_attrs = $v_obj->get_variation_attributes();
             $val = isset($v_attrs[$wc_key]) ? $v_attrs[$wc_key] : '';
-            if (!$val) continue;
+            if ($val === '' && is_array($v_attrs)) {
+                foreach ($v_attrs as $vk => $vv) {
+                    $vkl = strtolower((string)$vk);
+                    if ($vkl === $wc_key_low || ($attr_san !== '' && strpos($vkl, $attr_san) !== false)) {
+                        $val = (string)$vv;
+                        break;
+                    }
+                }
+            }
+            if ($val === '') continue;
             $own_id = intval($v_obj->get_image_id('edit'));
+            if ($own_id <= 0) {
+                $own_id = intval(get_post_meta($vid, '_thumbnail_id', true));
+            }
             if ($own_id > 0) {
-                $nk = mb_strtolower(trim(rawurldecode((string)$val)), 'UTF-8');
-                if (!isset($map[$nk])) $map[$nk] = $own_id;
+                $this->register_resolved_image_key($map, $val, $own_id);
             }
         }
         return $map;
@@ -5924,7 +6127,7 @@ class SumStore_Core_Swatches_Pro {
 
         $map = array(
             'xanh chuoi'=>'#84CC16','xanh ngoc'=>'#14B8A6','xanh ya'=>'#0284C7','xanh da'=>'#38BDF8',
-            'xanh duong'=>'#2563EB','xanh bich'=>'#1D4ED8','xanh dam'=>'#1E3A8A','xanh la'=>'#16A34A',
+            'xanh duong'=>'#2563EB','xanh bich'=>'#1D4ED8','xanh than'=>'#1E3A8A','xanh dam'=>'#1E3A8A','xanh la'=>'#16A34A',
             'xanh reu'=>'#4D7C0F','co vit'=>'#0F766E','do do'=>'#881337','hong sen'=>'#DB2777',
             'vang dong'=>'#CA8A04','kem'=>'#F5F5DC','be'=>'#E7E5E4','cam'=>'#F97316','den'=>'#111827',
             'do'=>'#EF4444','tim'=>'#7C3AED','trang'=>'#FFFFFF','vang'=>'#FACC15','xam'=>'#94A3B8',
@@ -5961,14 +6164,30 @@ class SumStore_Core_Swatches_Pro {
         $buttons = array();
         if (taxonomy_exists($attribute)) {
             $terms = wc_get_product_terms($product->get_id(), $attribute, array('fields' => 'all'));
+            $gal_opts = array();
+            if ($is_visual) {
+                foreach ($terms as $t) {
+                    if (in_array($t->slug, $options, true)) {
+                        $gal_opts[] = array('slug' => $t->slug, 'label' => $t->name);
+                    }
+                }
+            }
+            $gal_img_map = ($is_visual && !empty($gal_opts)) ? $this->get_gallery_matched_images($product, $gal_opts) : array();
             foreach ($terms as $term) {
                 if (!in_array($term->slug, $options, true)) continue;
-                $img_id = $is_visual ? $this->resolve_option_image_id($product, $attribute, $term->slug, $term->term_id, $prod_img_map, $var_img_map) : 0;
+                $img_id = $is_visual ? $this->resolve_option_image_id($product, $attribute, $term->slug, $term->term_id, $prod_img_map, $var_img_map, $gal_img_map) : 0;
                 $buttons[] = $this->build_single_btn($term->slug, $term->name, $is_visual, $term->term_id, $img_id, $args['selected'], count($buttons), $max_items);
             }
         } else {
+            $gal_opts = array();
+            if ($is_visual) {
+                foreach ($options as $opt) {
+                    $gal_opts[] = array('slug' => $opt, 'label' => $opt);
+                }
+            }
+            $gal_img_map = ($is_visual && !empty($gal_opts)) ? $this->get_gallery_matched_images($product, $gal_opts) : array();
             foreach ($options as $opt) {
-                $img_id = $is_visual ? $this->resolve_option_image_id($product, $attribute, $opt, 0, $prod_img_map, $var_img_map) : 0;
+                $img_id = $is_visual ? $this->resolve_option_image_id($product, $attribute, $opt, 0, $prod_img_map, $var_img_map, $gal_img_map) : 0;
                 $buttons[] = $this->build_single_btn($opt, $opt, $is_visual, 0, $img_id, $args['selected'], count($buttons), $max_items);
             }
         }
@@ -6077,37 +6296,55 @@ class SumStore_Core_Swatches_Pro {
 
                     if (taxonomy_exists($target_attr)) {
                         $terms = wc_get_product_terms($pid, $target_attr, array('fields' => 'all'));
+                        $gal_opts = array();
+                        foreach ($terms as $t) {
+                            if (in_array($t->slug, $attributes[$target_attr], true)) {
+                                $gal_opts[] = array('slug' => $t->slug, 'label' => $t->name);
+                            }
+                        }
+                        $gal_img_map = !empty($gal_opts) ? $this->get_gallery_matched_images($product, $gal_opts) : array();
                         foreach ($terms as $term) {
                             if (!in_array($term->slug, $attributes[$target_attr], true)) continue;
-                            $img_id = $this->resolve_option_image_id($product, $target_attr, $term->slug, $term->term_id, $prod_img_map, $var_img_map);
+                            $img_id = $this->resolve_option_image_id($product, $target_attr, $term->slug, $term->term_id, $prod_img_map, $var_img_map, $gal_img_map);
                             $swap_url = '';
+                            $swap_srcset = '';
                             if ($img_id > 0) {
                                 $swap_url = wp_get_attachment_image_url($img_id, 'woocommerce_thumbnail');
                                 if (!$swap_url) $swap_url = wp_get_attachment_image_url($img_id, 'medium');
                                 if (!$swap_url) $swap_url = wp_get_attachment_url($img_id);
+                                $swap_srcset = (string) wp_get_attachment_image_srcset($img_id, 'woocommerce_thumbnail');
                             }
                             $dot_url = $img_id > 0 ? (wp_get_attachment_image_url($img_id, 'woocommerce_gallery_thumbnail') ?: $swap_url) : '';
                             $items[] = array(
-                                'label' => $term->name,
-                                'img'   => $dot_url,
-                                'swap'  => $swap_url,
-                                'color' => $this->get_fallback_color($term->term_id, $term->name),
+                                'label'  => $term->name,
+                                'img'    => $dot_url,
+                                'swap'   => $swap_url,
+                                'srcset' => $swap_srcset,
+                                'color'  => $this->get_fallback_color($term->term_id, $term->name),
                             );
                         }
                     } else {
+                        $gal_opts = array();
                         foreach ($attributes[$target_attr] as $opt_val) {
-                            $img_id = $this->resolve_option_image_id($product, $target_attr, $opt_val, 0, $prod_img_map, $var_img_map);
+                            $gal_opts[] = array('slug' => $opt_val, 'label' => $opt_val);
+                        }
+                        $gal_img_map = !empty($gal_opts) ? $this->get_gallery_matched_images($product, $gal_opts) : array();
+                        foreach ($attributes[$target_attr] as $opt_val) {
+                            $img_id = $this->resolve_option_image_id($product, $target_attr, $opt_val, 0, $prod_img_map, $var_img_map, $gal_img_map);
                             $swap_url = '';
+                            $swap_srcset = '';
                             if ($img_id > 0) {
                                 $swap_url = wp_get_attachment_image_url($img_id, 'woocommerce_thumbnail');
                                 if (!$swap_url) $swap_url = wp_get_attachment_url($img_id);
+                                $swap_srcset = (string) wp_get_attachment_image_srcset($img_id, 'woocommerce_thumbnail');
                             }
                             $dot_url = $img_id > 0 ? (wp_get_attachment_image_url($img_id, 'woocommerce_gallery_thumbnail') ?: $swap_url) : '';
                             $items[] = array(
-                                'label' => $opt_val,
-                                'img'   => $dot_url,
-                                'swap'  => $swap_url,
-                                'color' => $this->get_fallback_color(0, $opt_val),
+                                'label'  => $opt_val,
+                                'img'    => $dot_url,
+                                'swap'   => $swap_url,
+                                'srcset' => $swap_srcset,
+                                'color'  => $this->get_fallback_color(0, $opt_val),
                             );
                         }
                     }
@@ -6130,9 +6367,13 @@ class SumStore_Core_Swatches_Pro {
 
         echo '<div class="ss-archive-swatches' . $align_cls . '" data-pid="' . intval($pid) . '">';
         foreach ($shown as $it) {
-            $swap_src = !empty($it['swap']) ? $it['swap'] : (!empty($it['img']) ? $it['img'] : '');
-            $data_swap = $swap_src ? ' data-swap-src="' . esc_url($swap_src) . '"' : '';
-            $tip_attr  = '';
+            $swap_src    = !empty($it['swap']) ? $it['swap'] : (!empty($it['img']) ? $it['img'] : '');
+            $swap_srcset = !empty($it['srcset']) ? $it['srcset'] : '';
+            $data_swap   = $swap_src ? ' data-swap-src="' . esc_url($swap_src) . '"' : '';
+            if ($swap_srcset) {
+                $data_swap .= ' data-swap-srcset="' . esc_attr($swap_srcset) . '"';
+            }
+            $tip_attr = '';
             if ($tip_mode !== 'none') {
                 $tip_attr = ' data-tip-text="' . esc_attr($it['label']) . '"';
                 if ($tip_mode === 'image_text' && $swap_src) {
@@ -6141,13 +6382,13 @@ class SumStore_Core_Swatches_Pro {
             }
 
             if ($arch_mode === 'image_first' && !empty($it['img'])) {
-                echo '<button type="button" class="ss-arch-dot ss-arch-img"' . $data_swap . $tip_attr . '><img src="' . esc_url($it['img']) . '" alt="' . esc_attr($it['label']) . '" loading="lazy" /></button>';
+                echo '<span class="ss-arch-dot ss-arch-img" role="button" tabindex="0"' . $data_swap . $tip_attr . '><img src="' . esc_url($it['img']) . '" alt="' . esc_attr($it['label']) . '" loading="lazy" /></span>';
             } elseif (!empty($it['color'])) {
-                echo '<button type="button" class="ss-arch-dot ss-arch-color" style="background:' . esc_attr($it['color']) . ';"' . $data_swap . $tip_attr . '></button>';
+                echo '<span class="ss-arch-dot ss-arch-color" role="button" tabindex="0" style="background:' . esc_attr($it['color']) . '!important;"' . $data_swap . $tip_attr . '></span>';
             } elseif (!empty($it['img'])) {
-                echo '<button type="button" class="ss-arch-dot ss-arch-img"' . $data_swap . $tip_attr . '><img src="' . esc_url($it['img']) . '" alt="' . esc_attr($it['label']) . '" loading="lazy" /></button>';
+                echo '<span class="ss-arch-dot ss-arch-img" role="button" tabindex="0"' . $data_swap . $tip_attr . '><img src="' . esc_url($it['img']) . '" alt="' . esc_attr($it['label']) . '" loading="lazy" /></span>';
             } else {
-                echo '<button type="button" class="ss-arch-mini-pill"' . $data_swap . $tip_attr . '>' . esc_html($it['label']) . '</button>';
+                echo '<span class="ss-arch-mini-pill" role="button" tabindex="0"' . $data_swap . $tip_attr . '>' . esc_html($it['label']) . '</span>';
             }
         }
         if ($total > $limit) {
@@ -6173,6 +6414,7 @@ class SumStore_Core_Swatches_Pro {
 
             function swapFlatsomeArchiveCardImage(btn) {
                 var newSrc = btn.getAttribute('data-swap-src');
+                var newSrcset = btn.getAttribute('data-swap-srcset') || '';
                 if (!newSrc) {
                     var innerImg = btn.querySelector('img');
                     if (innerImg) newSrc = innerImg.getAttribute('src');
@@ -6186,10 +6428,10 @@ class SumStore_Core_Swatches_Pro {
                 var boxImg = card.querySelector('.box-image') || card.querySelector('.image-fade_in_back') || card;
                 if (!boxImg) return;
 
-                // 1. Vô hiệu hóa các thẻ <source srcset="..."> bên trong <picture> (ShortPixel / LiteSpeed WebP hay chặn đổi ảnh ở đây!)
+                // 1. Cập nhật các thẻ <source srcset="..."> bên trong <picture> (ShortPixel / LiteSpeed WebP)
                 var pictureSources = boxImg.querySelectorAll('picture source');
                 for (var s = 0; s < pictureSources.length; s++) {
-                    pictureSources[s].setAttribute('srcset', newSrc);
+                    pictureSources[s].setAttribute('srcset', newSrcset || newSrc);
                     pictureSources[s].removeAttribute('data-srcset');
                 }
 
@@ -6200,7 +6442,7 @@ class SumStore_Core_Swatches_Pro {
                     backImgs[b].style.pointerEvents = 'none';
                 }
 
-                // 3. Lấy thẻ <img> chính của sản phẩm và đổ thẳng ảnh mới vào
+                // 3. Lấy thẻ <img> chính của sản phẩm và đổ thẳng ảnh mới (kèm srcset WebP sắc nét)
                 var imgs = boxImg.querySelectorAll('img');
                 var mainImg = null;
                 for (var i = 0; i < imgs.length; i++) {
@@ -6215,7 +6457,11 @@ class SumStore_Core_Swatches_Pro {
                     mainImg.classList.remove('lazy-load', 'lazyload');
                     mainImg.setAttribute('src', newSrc);
                     mainImg.setAttribute('data-src', newSrc);
-                    mainImg.removeAttribute('srcset');
+                    if (newSrcset) {
+                        mainImg.setAttribute('srcset', newSrcset);
+                    } else {
+                        mainImg.removeAttribute('srcset');
+                    }
                     mainImg.removeAttribute('data-srcset');
                     mainImg.style.opacity = '1';
                 }
@@ -6360,16 +6606,17 @@ class SumStore_Core_Swatches_Pro {
         " . ($oos === 'hide' ? ".ss-swatch-item.ss-disabled{display:none!important}" : "") . "
         " . ($oos === 'cross' ? ".ss-swatch-item.ss-disabled::before{content:'';position:absolute;left:2px;right:2px;top:50%;height:1.5px;background:#EF4444;transform:rotate(-26deg);pointer-events:none;z-index:5}" : "") . "
         .ss-expand-more-btn{padding:5px 10px;border-radius:6px;border:1px dashed {$pri};background:{$abg};color:{$pri};font-size:12px;font-weight:700;cursor:pointer;margin:0}
-        /* Trang Danh Mục (Dùng thẻ button sạch CSS mặc định của Flatsome) */
+        /* Trang Danh Mục (Dùng thẻ span chuẩn gọn nhẹ, miễn nhiễm CSS button của Flatsome) */
         .ss-archive-swatches{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:6px 0 5px 0;position:relative;z-index:20}
         .box-text.text-center .ss-archive-swatches,.ss-archive-swatches.ss-arch-center{justify-content:center}
         .ss-archive-swatches.ss-arch-left{justify-content:flex-start!important}
-        button.ss-arch-dot{display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;cursor:pointer!important;background:#FFF!important;border:1.5px solid {$bdr}!important;transition:transform .15s ease,border-color .15s ease!important;flex-shrink:0!important;margin:0!important;min-height:0!important;line-height:1!important;box-shadow:none!important}
-        button.ss-arch-dot.ss-arch-color{width:{$adot}px!important;height:{$adot}px!important;padding:0!important;border-radius:" . ($s['archive_shape'] === 'square' ? '3px' : '999px') . "!important;box-shadow:inset 0 0 0 1.5px #FFF!important}
-        button.ss-arch-dot.ss-arch-img{width:{$aw}px!important;height:{$ah}px!important;border-radius:{$arch_rad}!important;padding:1px!important}
-        button.ss-arch-dot img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:top center!important;border-radius:inherit!important;display:block!important;pointer-events:none!important}
-        button.ss-arch-dot:hover,button.ss-arch-dot.ss-arch-active{border:2px solid {$pri}!important;transform:scale(1.08)!important}
-        button.ss-arch-mini-pill{font-size:10px!important;font-weight:700!important;padding:2px 6px!important;min-height:0!important;margin:0!important;border-radius:4px!important;border:1px solid {$bdr}!important;background:#F8FAFC!important;color:#334155!important;cursor:pointer!important}
+        .ss-arch-dot{display:inline-flex!important;align-items:center!important;justify-content:center!important;overflow:hidden!important;cursor:pointer!important;border:1.5px solid {$bdr}!important;transition:transform .15s ease,border-color .15s ease!important;flex-shrink:0!important;margin:0!important;min-width:0!important;min-height:0!important;line-height:1!important;box-shadow:none!important;box-sizing:border-box!important}
+        .ss-arch-dot.ss-arch-color{width:{$adot}px!important;height:{$adot}px!important;padding:0!important;border-radius:" . ($s['archive_shape'] === 'square' ? '3px' : '999px') . "!important;box-shadow:inset 0 0 0 1.5px #FFF!important}
+        .ss-arch-dot.ss-arch-img{width:{$aw}px!important;height:{$ah}px!important;background:#FFF!important;border-radius:{$arch_rad}!important;padding:1px!important}
+        .ss-arch-dot img{width:100%!important;height:100%!important;object-fit:cover!important;object-position:top center!important;border-radius:inherit!important;display:block!important;pointer-events:none!important}
+        .ss-arch-dot:hover,.ss-arch-dot.ss-arch-active{border:2px solid {$pri}!important;transform:scale(1.08)!important}
+        .ss-arch-dot.ss-arch-color:hover,.ss-arch-dot.ss-arch-color.ss-arch-active{box-shadow:inset 0 0 0 1.5px #FFF!important}
+        .ss-arch-mini-pill{display:inline-flex!important;align-items:center!important;font-size:10px!important;font-weight:700!important;padding:2px 6px!important;min-height:0!important;margin:0!important;border-radius:4px!important;border:1px solid {$bdr}!important;background:#F8FAFC!important;color:#334155!important;cursor:pointer!important}
         .ss-arch-more{font-size:11px;font-weight:800;color:{$pri};text-decoration:none;padding:1px 6px;background:{$abg};border-radius:999px;border:1px solid {$pri};line-height:1.3}
         #ssGlobalSwTooltip{position:fixed;z-index:999999;pointer-events:none;background:#0F172A;color:#FFF;padding:6px 9px;border-radius:8px;box-shadow:0 10px 25px rgba(0,0,0,.28);display:none;flex-direction:column;align-items:center;gap:5px;transform:translate(-50%,-100%);margin-top:-8px;max-width:150px;text-align:center}
         #ssGlobalSwTooltip img{width:84px;height:96px;object-fit:cover;object-position:top center;border-radius:5px;border:1px solid rgba(255,255,255,.2);display:block;background:#FFF}
