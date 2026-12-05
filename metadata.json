@@ -1,0 +1,6 @@
+{
+  "name": "SumStore Core Booster",
+  "description": "Đóng gói, tải file .ZIP/.PHP cài đặt trực tiếp và xem trước giao diện quản trị 5 tab của WordPress Plugin SumStore Core Booster.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
