@@ -107,6 +107,7 @@ export interface PluginSettings {
   vnc_enabled: number;
   vnc_merge_fullname: number;
   vnc_enable_ward: number;
+  vnc_checkout_cart_edit: number;
   vnc_address_last: number;
   vnc_shipping_phone: number;
   vnc_hide_unnecessary: number;
@@ -323,6 +324,7 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
   vnc_enabled: 0,
   vnc_merge_fullname: 1,
   vnc_enable_ward: 1,
+  vnc_checkout_cart_edit: 1,
   vnc_address_last: 1,
   vnc_shipping_phone: 1,
   vnc_hide_unnecessary: 1,
@@ -335,7 +337,7 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
   vnc_shipping_default_fee: 30000,
   vnc_shipping_free_min: 500000,
   vnc_shipping_rules:
-    'TP. Hồ Chí Minh | | 20000 | 300000\nHà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Quận 1, Quận 3, Quận 5, Quận 10 | 15000 | 250000',
+    'TP. Hồ Chí Minh | | 20000 | 300000\nHà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Phường Sài Gòn, Phường Bến Thành, Phường Tân Định | 15000 | 250000',
   vnc_paypal_vnd_enabled: 0,
   vnc_paypal_rate: 25400,
   vnc_ui_decor_enabled: 1,

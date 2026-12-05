@@ -42,7 +42,7 @@ export function downloadSettingsJson(settings: PluginSettings): void {
   };
   const payload = {
     plugin: 'SumStore Core Booster',
-    version: '1.5.2',
+    version: '1.5.3',
     exported_at: new Date().toISOString(),
     settings: safeSettings,
   };

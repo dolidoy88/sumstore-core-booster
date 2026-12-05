@@ -48,10 +48,10 @@ const MODULES = [
   },
   {
     tab: 'Mục 5',
-    name: 'Thanh toán Việt Nam Siêu Nhẹ & Decor Checkout Pro',
-    replaces: 'Vietnam Checkout for WooCommerce (Free + PRO) + Checkout Customizer',
+    name: 'Thanh toán Việt Nam 2 Cấp Siêu Nhẹ & Decor Pro',
+    replaces: 'Vietnam Checkout for WooCommerce (Free + PRO) + Checkout Cart Editor',
     highlights:
-      '0KB JS/CSS/SQL ngoài trang Thanh toán; 63 Tỉnh/Quận/Xã lưu file JSON tĩnh + cache trình duyệt 30 ngày (0ms đổi cấp, không gọi admin-ajax); gộp Họ tên, SĐT người nhận HPOS, Phí Ship theo Tỉnh/Quận & Miễn phí ship, VNĐ, PayPal và Decor giao diện thanh toán 2 cột hiện đại.',
+      '0KB JS/CSS/SQL ngoài trang Thanh toán; Địa chỉ 2 cấp mới (34 Tỉnh/TP → Phường/Xã/Đặc khu) cache tĩnh ~55KB + localStorage 30 ngày + tìm không dấu; SĐT ngay dưới Tên; sửa số lượng (+/-) & Xóa SP ngay trong Đơn hàng của bạn; Phí Ship Pro & Decor Checkout rõ nét.',
   },
   {
     tab: 'Mục 6',
@@ -96,16 +96,16 @@ export default function OverviewPackageView({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-              <span>Phiên bản v1.5.2</span>
+              <span>Phiên bản v1.5.3</span>
               <span aria-hidden="true">·</span>
               <span>Menu gốc + 9 Submenu</span>
               <span aria-hidden="true">·</span>
-              <span>Thanh toán VN &amp; Decor Pro</span>
+              <span>Thanh toán VN 2 Cấp &amp; Sửa giỏ tại chỗ</span>
               <span aria-hidden="true">·</span>
               <span>WooCommerce 11+ HPOS</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl [text-wrap:balance]">
-              SumStore Core Booster v1.5.2 — All-in-One + Thanh toán VN &amp; Decor Pro
+              SumStore Core Booster v1.5.3 — All-in-One + Thanh toán VN 2 Cấp Pro
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 md:text-[15px]">
               Gộp <strong className="text-slate-800">nguyên bản 100%</strong> plugin <strong className="text-slate-800">SumStore Light Swatches Pro v3.4</strong> vào Menu tổng <strong className="text-slate-800">SumStore Core</strong> (không sửa đổi CSS/JS/logic gốc, giữ nguyên ảnh &amp; cấu hình cũ), gói gọn trong 1 file{' '}
@@ -214,7 +214,7 @@ export default function OverviewPackageView({
             <div className="text-xs font-semibold text-blue-600 tabular-nums">03. Tắt plugin rời &amp; Cập nhật GitHub</div>
             <h3 className="text-sm font-semibold text-slate-900">Kế thừa dữ liệu + GitHub 1-Click</h3>
             <p className="text-sm leading-relaxed text-slate-600">
-              Tắt &amp; xóa plugin <em>SumStore Light Swatches Pro</em> rời (100% ảnh màu tự động giữ nguyên). Lần sau đẩy tag mới (vd <code className="font-mono text-xs">v1.5.2</code>) lên GitHub để cập nhật 1-Click.
+              Tắt &amp; xóa plugin <em>SumStore Light Swatches Pro</em> rời (100% ảnh màu tự động giữ nguyên). Lần sau đẩy tag mới (vd <code className="font-mono text-xs">v1.5.3</code>) lên GitHub để cập nhật 1-Click.
             </p>
           </div>
         </div>
@@ -224,7 +224,7 @@ export default function OverviewPackageView({
       <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Cấu trúc Menu gốc &amp; 9 Trang con trong Plugin v1.5.2</h2>
+            <h2 className="text-base font-semibold text-slate-900">Cấu trúc Menu gốc &amp; 9 Trang con trong Plugin v1.5.3</h2>
             <p className="mt-0.5 text-sm text-slate-500">
               Thay thế gọn nhẹ 13 plugin phổ biến trong 1 file duy nhất (<code className="font-mono text-xs text-slate-700">SumStore_Core_Booster</code> + <code className="font-mono text-xs text-slate-700">SumStore_Core_Swatches_Pro</code> + Thanh toán VN Siêu Nhẹ).
             </p>

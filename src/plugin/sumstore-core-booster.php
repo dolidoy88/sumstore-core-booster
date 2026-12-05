@@ -2,8 +2,8 @@
 /**
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
- * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Thanh toán Việt Nam Siêu Nhẹ & Decor Checkout Pro (63 Tỉnh/Quận/Xã + Phí Ship Pro), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.5.2
+ * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Thanh toán Việt Nam 2 Cấp Siêu Nhẹ & Decor Checkout Pro (34 Tỉnh/Phường-Xã + Sửa SL/Xóa SP ngay tại Checkout + Phí Ship Pro), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
+ * Version:           1.5.3
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.5.2';
+		public const VERSION = '1.5.3';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -299,7 +299,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				// MODULE 7: Bật/Tắt nhanh Biến thể Swatches Pro (chạy nguyên bản SumStore Light Swatches Pro v3.4).
 				'sw_enabled'                  => 1,
 
-				// MODULE 8: Thanh toán Việt Nam Siêu Nhẹ (63 Tỉnh/Quận/Xã + Phí Ship Pro, 0KB ngoài trang Thanh toán).
+				// MODULE 8: Thanh toán Việt Nam 2 Cấp Siêu Nhẹ (34 Tỉnh/Thành phố -> Phường/Xã + Sửa giỏ tại Checkout + Decor Pro).
 				'vnc_enabled'                 => 0,
 				'vnc_merge_fullname'          => 1,
 				'vnc_enable_ward'             => 1,
@@ -307,6 +307,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'vnc_shipping_phone'          => 1,
 				'vnc_hide_unnecessary'        => 1,
 				'vnc_email_optional'          => 1,
+				'vnc_checkout_cart_edit'      => 1,
 				'vnc_vnd_symbol'              => 0,
 				'vnc_remove_shipping_label'   => 0,
 				'vnc_shipping_enabled'        => 1,
@@ -314,7 +315,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'vnc_shipping_label'          => 'Giao hàng tiêu chuẩn',
 				'vnc_shipping_default_fee'    => 30000,
 				'vnc_shipping_free_min'       => 500000,
-				'vnc_shipping_rules'          => "TP. Hồ Chí Minh | | 20000 | 300000\nHà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Quận 1, Quận 3, Quận 5, Quận 10 | 15000 | 250000",
+				'vnc_shipping_rules'          => "TP. Hồ Chí Minh | | 20000 | 300000\nTP. Hà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Phường Sài Gòn, Phường Bến Thành, Phường Tân Định | 15000 | 250000",
 				'vnc_paypal_vnd_enabled'      => 0,
 				'vnc_paypal_rate'             => 25400,
 				'vnc_ui_decor_enabled'        => 1,
@@ -3234,7 +3235,15 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				add_filter( 'woocommerce_paypal_args', array( $this, 'filter_paypal_convert_vnd_to_usd' ), 20 );
 			}
 
-			// 8. Giao diện Decor Checkout Pro & JS chọn Tỉnh/Huyện/Xã CHỈ nạp trên trang Thanh toán / Sửa địa chỉ (0KB ở mọi trang khác).
+			// 7b. Cho phép khách sửa số lượng (+/-) và xóa sản phẩm ngay tại bảng "Đơn hàng của bạn" trên trang Thanh toán.
+			if ( ! empty( $this->get_opt( 'vnc_checkout_cart_edit', 1 ) ) ) {
+				add_filter( 'woocommerce_cart_item_name', array( $this, 'filter_vn_checkout_cart_item_name' ), 30, 3 );
+				add_filter( 'woocommerce_checkout_cart_item_quantity', array( $this, 'filter_vn_checkout_cart_item_quantity' ), 30, 3 );
+				add_action( 'wp_ajax_ssb_vnc_update_cart_item', array( $this, 'ajax_vn_checkout_update_cart_item' ) );
+				add_action( 'wp_ajax_nopriv_ssb_vnc_update_cart_item', array( $this, 'ajax_vn_checkout_update_cart_item' ) );
+			}
+
+			// 8. Giao diện Decor Checkout Pro & JS chọn Tỉnh/Phường-Xã CHỈ nạp trên trang Thanh toán / Sửa địa chỉ (0KB ở mọi trang khác).
 			if ( ! is_admin() && ! $this->is_rest_request() ) {
 				if ( ! empty( $this->get_opt( 'vnc_ui_decor_enabled', 1 ) ) ) {
 					add_filter( 'body_class', array( $this, 'filter_vn_checkout_body_class' ), 20 );
@@ -3262,80 +3271,51 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Danh sách chuẩn 63 Tỉnh/Thành phố Việt Nam (5 TP lớn đặt đầu giúp khách chọn nhanh hơn).
+		 * Danh sách chuẩn 34 Tỉnh/Thành phố Việt Nam theo mô hình hành chính 2 cấp mới (6 TP trực thuộc TW đặt đầu).
 		 *
 		 * @return array<string, string>
 		 */
 		public static function get_vn_provinces(): array {
 			return array(
-				'HOCHIMINH'    => 'TP. Hồ Chí Minh',
-				'HANOI'        => 'Hà Nội',
-				'DANANG'       => 'Đà Nẵng',
-				'HAIPHONG'     => 'Hải Phòng',
-				'CANTHO'       => 'Cần Thơ',
-				'ANGIANG'      => 'An Giang',
-				'BARIAVUNGTAU' => 'Bà Rịa - Vũng Tàu',
-				'BACGIANG'     => 'Bắc Giang',
-				'BACKAN'       => 'Bắc Kạn',
-				'BACLIEU'      => 'Bạc Liêu',
-				'BACNINH'      => 'Bắc Ninh',
-				'BENTRE'       => 'Bến Tre',
-				'BINHDINH'     => 'Bình Định',
-				'BINHDUONG'    => 'Bình Dương',
-				'BINHPHUOC'    => 'Bình Phước',
-				'BINHTHUAN'    => 'Bình Thuận',
-				'CAMAU'        => 'Cà Mau',
-				'CAOBANG'      => 'Cao Bằng',
-				'DAKLAK'       => 'Đắk Lắk',
-				'DAKNONG'      => 'Đắk Nông',
-				'DIENBIEN'     => 'Điện Biên',
-				'DONGNAI'      => 'Đồng Nai',
-				'DONGTHAP'     => 'Đồng Tháp',
-				'GIALAI'       => 'Gia Lai',
-				'HAGIANG'      => 'Hà Giang',
-				'HANAM'        => 'Hà Nam',
-				'HATINH'       => 'Hà Tĩnh',
-				'HAIDUONG'     => 'Hải Dương',
-				'HAUGIANG'     => 'Hậu Giang',
-				'HOABINH'      => 'Hòa Bình',
-				'HUNGYEN'      => 'Hưng Yên',
-				'KHANHHOA'     => 'Khánh Hòa',
-				'KIENGIANG'    => 'Kiên Giang',
-				'KONTUM'       => 'Kon Tum',
-				'LAICHAU'      => 'Lai Châu',
-				'LAMDONG'      => 'Lâm Đồng',
-				'LANGSON'      => 'Lạng Sơn',
-				'LAOCAI'       => 'Lào Cai',
-				'LONGAN'       => 'Long An',
-				'NAMDINH'      => 'Nam Định',
-				'NGHEAN'       => 'Nghệ An',
-				'NINHBINH'     => 'Ninh Bình',
-				'NINHTHUAN'    => 'Ninh Thuận',
-				'PHUTHO'       => 'Phú Thọ',
-				'PHUYEN'       => 'Phú Yên',
-				'QUANGBINH'    => 'Quảng Bình',
-				'QUANGNAM'     => 'Quảng Nam',
-				'QUANGNGAI'    => 'Quảng Ngãi',
-				'QUANGNINH'    => 'Quảng Ninh',
-				'QUANGTRI'     => 'Quảng Trị',
-				'SOCTRANG'     => 'Sóc Trăng',
-				'SONLA'        => 'Sơn La',
-				'TAYNINH'      => 'Tây Ninh',
-				'THAIBINH'     => 'Thái Bình',
-				'THAINGUYEN'   => 'Thái Nguyên',
-				'THANHHOA'     => 'Thanh Hóa',
-				'THUATHIENHUE' => 'Thừa Thiên Huế',
-				'TIENGIANG'    => 'Tiền Giang',
-				'TRAVINH'      => 'Trà Vinh',
-				'TUYENQUANG'   => 'Tuyên Quang',
-				'VINHLONG'     => 'Vĩnh Long',
-				'VINHPHUC'     => 'Vĩnh Phúc',
-				'YENBAI'       => 'Yên Bái',
+				'HOCHIMINH'  => 'TP. Hồ Chí Minh',
+				'HANOI'      => 'TP. Hà Nội',
+				'DANANG'     => 'TP. Đà Nẵng',
+				'HAIPHONG'   => 'TP. Hải Phòng',
+				'CANTHO'     => 'TP. Cần Thơ',
+				'HUE'        => 'TP. Huế',
+				'ANGIANG'    => 'An Giang',
+				'BACNINH'    => 'Bắc Ninh',
+				'CAMAU'      => 'Cà Mau',
+				'CAOBANG'    => 'Cao Bằng',
+				'DAKLAK'     => 'Đắk Lắk',
+				'DIENBIEN'   => 'Điện Biên',
+				'DONGNAI'    => 'Đồng Nai',
+				'DONGTHAP'   => 'Đồng Tháp',
+				'GIALAI'     => 'Gia Lai',
+				'HATINH'     => 'Hà Tĩnh',
+				'HUNGYEN'    => 'Hưng Yên',
+				'KHANHHOA'   => 'Khánh Hòa',
+				'LAICHAU'    => 'Lai Châu',
+				'LAMDONG'    => 'Lâm Đồng',
+				'LANGSON'    => 'Lạng Sơn',
+				'LAOCAI'     => 'Lào Cai',
+				'NGHEAN'     => 'Nghệ An',
+				'NINHBINH'   => 'Ninh Bình',
+				'PHUTHO'     => 'Phú Thọ',
+				'QUANGNGAI'  => 'Quảng Ngãi',
+				'QUANGNINH'  => 'Quảng Ninh',
+				'QUANGTRI'   => 'Quảng Trị',
+				'SONLA'      => 'Sơn La',
+				'TAYNINH'    => 'Tây Ninh',
+				'THAINGUYEN' => 'Thái Nguyên',
+				'THANHHOA'   => 'Thanh Hóa',
+				'TUYENQUANG' => 'Tuyên Quang',
+				'VINHLONG'   => 'Vĩnh Long',
 			);
 		}
 
 		/**
-		 * Chuẩn hóa chuỗi tiếng Việt không dấu để khớp tên Tỉnh/Thành phố & Quận/Huyện chính xác.
+		 * Chuẩn hóa chuỗi tiếng Việt không dấu để khớp tên Tỉnh/Thành phố & Phường/Xã chính xác.
 		 */
 		private function normalize_vn_geo_key( string $text ): string {
 			$str = mb_strtolower( trim( $text ), 'UTF-8' );
@@ -3357,25 +3337,25 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Đường dẫn tuyệt đối & URL của file JSON tĩnh chứa 63 Tỉnh / Quận / Xã (~120KB gzipped).
+		 * Đường dẫn tuyệt đối & URL của file JSON tĩnh chứa 34 Tỉnh / ~3.321 Phường-Xã (~55KB siêu nhẹ).
 		 *
 		 * @return array{dir:string,path:string,url:string}
 		 */
 		private function get_vn_geo_cache_file(): array {
 			$upload = wp_upload_dir();
 			$dir    = trailingslashit( (string) ( $upload['basedir'] ?? WP_CONTENT_DIR . '/uploads' ) ) . 'sumstore-core';
-			$url    = trailingslashit( (string) ( $upload['baseurl'] ?? content_url( 'uploads' ) ) ) . 'sumstore-core/vn-geo.json';
+			$url    = trailingslashit( (string) ( $upload['baseurl'] ?? content_url( 'uploads' ) ) ) . 'sumstore-core/vn-geo-2cap.json';
 			return array(
 				'dir'  => $dir,
-				'path' => $dir . '/vn-geo.json',
+				'path' => $dir . '/vn-geo-2cap.json',
 				'url'  => $url,
 			);
 		}
 
 		/**
-		 * Thông tin trạng thái file cache tĩnh Tỉnh/Quận/Xã cho trang quản trị.
+		 * Thông tin trạng thái file cache tĩnh 2 cấp (34 Tỉnh/Thành -> Phường/Xã) cho trang quản trị.
 		 *
-		 * @return array{exists:bool,size_kb:float,provinces:int,districts:int,wards:int,updated_at:string,url:string}
+		 * @return array{exists:bool,size_kb:float,provinces:int,wards:int,updated_at:string,url:string}
 		 */
 		private function get_vn_geo_cache_status(): array {
 			$info = $this->get_vn_geo_cache_file();
@@ -3383,7 +3363,6 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'exists'     => false,
 				'size_kb'    => 0.0,
 				'provinces'  => 0,
-				'districts'  => 0,
 				'wards'      => 0,
 				'updated_at' => '',
 				'url'        => $info['url'],
@@ -3403,17 +3382,10 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				return $out;
 			}
 
-			$d_cnt = 0;
 			$w_cnt = 0;
-			foreach ( $data['d'] as $districts ) {
-				if ( ! is_array( $districts ) ) {
-					continue;
-				}
-				$d_cnt += count( $districts );
-				foreach ( $districts as $wards ) {
-					if ( is_array( $wards ) ) {
-						$w_cnt += count( $wards );
-					}
+			foreach ( $data['d'] as $wards ) {
+				if ( is_array( $wards ) ) {
+					$w_cnt += count( $wards );
 				}
 			}
 
@@ -3421,7 +3393,6 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$out['exists']     = true;
 			$out['size_kb']    = round( strlen( $raw ) / 1024, 1 );
 			$out['provinces']  = count( $data['d'] );
-			$out['districts']  = $d_cnt;
 			$out['wards']      = $w_cnt;
 			$out['updated_at'] = $mtime ? wp_date( 'H:i d/m/Y', (int) $mtime ) : '';
 
@@ -3429,7 +3400,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Đồng bộ 1 lần dữ liệu đầy đủ 63 Tỉnh / ~705 Quận-Huyện / ~10.600 Xã-Phường về file JSON tĩnh siêu gọn.
+		 * Đồng bộ 1 lần dữ liệu hành chính 2 cấp mới (34 Tỉnh/Thành phố & ~3.321 Phường/Xã/Đặc khu) về file JSON tĩnh siêu gọn (~55KB).
 		 *
 		 * @return array{ok:bool,message:string,data:array<string,mixed>}
 		 */
@@ -3437,37 +3408,34 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$provinces = self::get_vn_provinces();
 			$valid_map = array();
 			foreach ( $provinces as $code => $label ) {
-				$valid_map[ $code ]                          = $code;
+				$valid_map[ $code ]                                 = $code;
 				$valid_map[ $this->normalize_vn_geo_key( $label ) ] = $code;
 			}
-			// Alias phổ biến từ các API hành chính Việt Nam.
-			$valid_map['HCM']           = 'HOCHIMINH';
-			$valid_map['TPHCM']         = 'HOCHIMINH';
-			$valid_map['TPHOCHIMINH']   = 'HOCHIMINH';
-			$valid_map['BARIAVUNGTAU']  = 'BARIAVUNGTAU';
-			$valid_map['THUATHIENHUE']  = 'THUATHIENHUE';
-			$valid_map['HUE']           = 'THUATHIENHUE';
-			$valid_map['DAKLAK']        = 'DAKLAK';
-			$valid_map['DACLAC']        = 'DAKLAK';
-			$valid_map['DAKNONG']       = 'DAKNONG';
-			$valid_map['DACNONG']       = 'DAKNONG';
+			// Alias chuẩn cho các API hành chính 2 cấp Việt Nam.
+			$valid_map['HCM']          = 'HOCHIMINH';
+			$valid_map['TPHCM']        = 'HOCHIMINH';
+			$valid_map['TPHOCHIMINH']  = 'HOCHIMINH';
+			$valid_map['THUATHIENHUE'] = 'HUE';
+			$valid_map['TPHUE']        = 'HUE';
+			$valid_map['DAKLAK']       = 'DAKLAK';
+			$valid_map['DACLAC']       = 'DAKLAK';
 
 			$compact = array();
 
-			// Nguồn 1: provinces.open-api.vn (chuẩn tổng cục thống kê, đầy đủ 3 cấp).
+			// Nguồn 1: provinces.open-api.vn v2 (chuẩn 34 tỉnh/thành & ~3.321 phường/xã/đặc khu mới).
 			$resp = wp_remote_get(
-				'https://provinces.open-api.vn/api/?depth=3',
+				'https://provinces.open-api.vn/api/v2/?depth=2',
 				array(
-					'timeout' => 15,
+					'timeout' => 18,
 					'headers' => array( 'Accept' => 'application/json' ),
 				)
 			);
 
 			if ( ! is_wp_error( $resp ) && 200 === (int) wp_remote_retrieve_response_code( $resp ) ) {
 				$json = json_decode( (string) wp_remote_retrieve_body( $resp ), true );
-				if ( is_array( $json ) && count( $json ) >= 60 ) {
+				if ( is_array( $json ) && count( $json ) >= 30 ) {
 					foreach ( $json as $p ) {
-						if ( empty( $p['name'] ) || ! is_array( $p['districts'] ?? null ) ) {
+						if ( empty( $p['name'] ) || ! is_array( $p['wards'] ?? null ) ) {
 							continue;
 						}
 						$norm = $this->normalize_vn_geo_key( (string) $p['name'] );
@@ -3475,41 +3443,33 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						if ( '' === $code ) {
 							continue;
 						}
-						$dist_map = array();
-						foreach ( $p['districts'] as $d ) {
-							$d_name = isset( $d['name'] ) ? trim( (string) $d['name'] ) : '';
-							if ( '' === $d_name ) {
-								continue;
+						$wards = array();
+						foreach ( $p['wards'] as $w ) {
+							$w_name = isset( $w['name'] ) ? trim( (string) $w['name'] ) : '';
+							if ( '' !== $w_name ) {
+								$wards[] = $w_name;
 							}
-							$wards = array();
-							if ( is_array( $d['wards'] ?? null ) ) {
-								foreach ( $d['wards'] as $w ) {
-									$w_name = isset( $w['name'] ) ? trim( (string) $w['name'] ) : '';
-									if ( '' !== $w_name ) {
-										$wards[] = $w_name;
-									}
-								}
-							}
-							$dist_map[ $d_name ] = $wards;
 						}
-						$compact[ $code ] = $dist_map;
+						if ( ! empty( $wards ) ) {
+							$compact[ $code ] = array_values( array_unique( $wards ) );
+						}
 					}
 				}
 			}
 
-			// Nguồn 2 (dự phòng): esgoo.net full 3 cấp.
-			if ( count( $compact ) < 60 ) {
+			// Nguồn 2 (dự phòng): esgoo.net bản hành chính 2 cấp mới (34 tỉnh).
+			if ( count( $compact ) < 30 ) {
 				$resp2 = wp_remote_get(
-					'https://esgoo.net/api-tinhthanh/4/0.htm',
+					'https://esgoo.net/api-tinhthanh-new/4/0.htm',
 					array(
-						'timeout' => 15,
+						'timeout' => 18,
 						'headers' => array( 'Accept' => 'application/json' ),
 					)
 				);
 				if ( ! is_wp_error( $resp2 ) && 200 === (int) wp_remote_retrieve_response_code( $resp2 ) ) {
 					$json2 = json_decode( (string) wp_remote_retrieve_body( $resp2 ), true );
 					$rows  = is_array( $json2['data'] ?? null ) ? $json2['data'] : array();
-					if ( count( $rows ) >= 60 ) {
+					if ( count( $rows ) >= 30 ) {
 						$compact = array();
 						foreach ( $rows as $p ) {
 							$p_name = (string) ( $p['full_name'] ?? $p['name'] ?? '' );
@@ -3518,39 +3478,31 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 							if ( '' === $code || ! is_array( $p['data2'] ?? null ) ) {
 								continue;
 							}
-							$dist_map = array();
-							foreach ( $p['data2'] as $d ) {
-								$d_name = trim( (string) ( $d['full_name'] ?? $d['name'] ?? '' ) );
-								if ( '' === $d_name ) {
-									continue;
+							$wards = array();
+							foreach ( $p['data2'] as $w ) {
+								$w_name = trim( (string) ( $w['full_name'] ?? $w['name'] ?? '' ) );
+								if ( '' !== $w_name ) {
+									$wards[] = $w_name;
 								}
-								$wards = array();
-								if ( is_array( $d['data3'] ?? null ) ) {
-									foreach ( $d['data3'] as $w ) {
-										$w_name = trim( (string) ( $w['full_name'] ?? $w['name'] ?? '' ) );
-										if ( '' !== $w_name ) {
-											$wards[] = $w_name;
-										}
-									}
-								}
-								$dist_map[ $d_name ] = $wards;
 							}
-							$compact[ $code ] = $dist_map;
+							if ( ! empty( $wards ) ) {
+								$compact[ $code ] = array_values( array_unique( $wards ) );
+							}
 						}
 					}
 				}
 			}
 
-			if ( count( $compact ) < 60 ) {
+			if ( count( $compact ) < 30 ) {
 				return array(
 					'ok'      => false,
-					'message' => 'Máy chủ tạm thời không kết nối được API hành chính mở. Hệ thống sẽ tự động tải trực tiếp qua trình duyệt khách tại trang Thanh toán và lưu cache localStorage 30 ngày.',
+					'message' => 'Máy chủ tạm thời không kết nối được API hành chính 2 cấp (34 tỉnh). Hệ thống sẽ tự tải trực tiếp qua trình duyệt khách tại trang Thanh toán và lưu cache 30 ngày.',
 					'data'    => array(),
 				);
 			}
 
 			$payload = array(
-				'v' => 1,
+				'v' => 2,
 				't' => time(),
 				'd' => $compact,
 			);
@@ -3565,15 +3517,20 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				@file_put_contents( $file_info['path'], $encoded );
 			}
 
+			$total_w = 0;
+			foreach ( $compact as $ws ) {
+				$total_w += count( $ws );
+			}
+
 			return array(
 				'ok'      => true,
-				'message' => 'Đã đồng bộ & lưu file cache tĩnh thành công (' . count( $compact ) . ' Tỉnh/Thành phố)!',
+				'message' => 'Đã đồng bộ dữ liệu 2 cấp mới thành công (' . count( $compact ) . ' Tỉnh/Thành • ' . $total_w . ' Phường/Xã)!',
 				'data'    => $payload,
 			);
 		}
 
 		/**
-		 * Đăng ký REST endpoint siêu nhẹ phục vụ tự tạo cache tĩnh lần đầu nếu Admin chưa bấm đồng bộ.
+		 * Đăng ký REST endpoint siêu nhẹ phục vụ tự tạo cache tĩnh 2 cấp lần đầu nếu Admin chưa bấm đồng bộ.
 		 */
 		public function register_vn_geo_rest_route(): void {
 			register_rest_route(
@@ -3588,7 +3545,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Trả về JSON 63 Tỉnh/Quận/Xã gọn nhẹ (đọc từ file tĩnh hoặc đồng bộ 1 lần duy nhất).
+		 * Trả về JSON 34 Tỉnh/Phường-Xã (2 cấp) gọn nhẹ (~55KB).
 		 *
 		 * @return \WP_REST_Response
 		 */
@@ -3617,7 +3574,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Gắn danh sách 63 Tỉnh/Thành phố vào quốc gia VN của WooCommerce.
+		 * Gắn danh sách 34 Tỉnh/Thành phố (2 cấp mới) vào quốc gia VN của WooCommerce.
 		 *
 		 * @param array<string, array<string, string>> $states Danh sách tỉnh thành.
 		 * @return array<string, array<string, string>>
@@ -3635,13 +3592,13 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Chuẩn hóa định dạng hiển thị địa chỉ Việt Nam: Số nhà, Xã/Phường, Quận/Huyện, Tỉnh/Thành phố.
+		 * Chuẩn hóa định dạng hiển thị địa chỉ Việt Nam 2 cấp: Số nhà, Phường/Xã, Tỉnh/Thành phố.
 		 *
 		 * @param array<string, string> $formats Định dạng theo mã quốc gia.
 		 * @return array<string, string>
 		 */
 		public function filter_vn_address_format( array $formats ): array {
-			$formats['VN'] = "{name}\n{address_1}\n{address_2}\n{city}\n{state}";
+			$formats['VN'] = "{name}\n{address_1}\n{city}\n{state}";
 			return $formats;
 		}
 
@@ -3657,7 +3614,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Chuyển đổi mã tỉnh cũ (mã số GSO của plugin devvn cũ hoặc viết tắt SG/HN) sang mã 63 tỉnh chuẩn SumStore.
+		 * Chuyển đổi mã tỉnh cũ (63 tỉnh cũ, mã số GSO hoặc viết tắt SG/HN) sang đúng mã 34 tỉnh/thành mới sau sáp nhập.
 		 */
 		private function normalize_legacy_vn_state_code( string $val ): string {
 			$raw = strtoupper( trim( $val ) );
@@ -3669,30 +3626,47 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				return $raw;
 			}
 			$legacy_map = array(
-				'01' => 'HANOI', '02' => 'HAGIANG', '04' => 'CAOBANG', '06' => 'BACKAN', '08' => 'TUYENQUANG',
-				'10' => 'LAOCAI', '11' => 'DIENBIEN', '12' => 'LAICHAU', '14' => 'SONLA', '15' => 'YENBAI',
-				'17' => 'HOABINH', '19' => 'THAINGUYEN', '20' => 'LANGSON', '22' => 'QUANGNINH', '24' => 'BACGIANG',
-				'25' => 'PHUTHO', '26' => 'VINHPHUC', '27' => 'BACNINH', '30' => 'HAIDUONG', '31' => 'HAIPHONG',
-				'33' => 'HUNGYEN', '34' => 'THAIBINH', '35' => 'HANAM', '36' => 'NAMDINH', '37' => 'NINHBINH',
-				'38' => 'THANHHOA', '40' => 'NGHEAN', '42' => 'HATINH', '44' => 'QUANGBINH', '45' => 'QUANGTRI',
-				'46' => 'THUATHIENHUE', '48' => 'DANANG', '49' => 'QUANGNAM', '51' => 'QUANGNGAI', '52' => 'BINHDINH',
-				'54' => 'PHUYEN', '56' => 'KHANHHOA', '58' => 'NINHTHUAN', '60' => 'BINHTHUAN', '62' => 'KONTUM',
-				'64' => 'GIALAI', '66' => 'DAKLAK', '67' => 'DAKNONG', '68' => 'LAMDONG', '70' => 'BINHPHUOC',
-				'72' => 'TAYNINH', '74' => 'BINHDUONG', '75' => 'DONGNAI', '77' => 'BARIAVUNGTAU', '79' => 'HOCHIMINH',
-				'80' => 'LONGAN', '82' => 'TIENGIANG', '83' => 'BENTRE', '84' => 'TRAVINH', '86' => 'VINHLONG',
-				'87' => 'DONGTHAP', '89' => 'ANGIANG', '91' => 'KIENGIANG', '92' => 'CANTHO', '93' => 'HAUGIANG',
-				'94' => 'SOCTRANG', '95' => 'BACLIEU', '96' => 'CAMAU',
+				// Ánh xạ tỉnh cũ sáp nhập về 34 tỉnh mới.
+				'BINHDUONG' => 'HOCHIMINH', 'BARIAVUNGTAU' => 'HOCHIMINH',
+				'HAIDUONG' => 'HAIPHONG', 'QUANGNAM' => 'DANANG', 'THUATHIENHUE' => 'HUE',
+				'BACGIANG' => 'BACNINH', 'THAIBINH' => 'HUNGYEN',
+				'NAMDINH' => 'NINHBINH', 'HANAM' => 'NINHBINH',
+				'VINHPHUC' => 'PHUTHO', 'HOABINH' => 'PHUTHO',
+				'HAGIANG' => 'TUYENQUANG', 'YENBAI' => 'LAOCAI', 'BACKAN' => 'THAINGUYEN',
+				'QUANGBINH' => 'QUANGTRI', 'KONTUM' => 'QUANGNGAI', 'BINHDINH' => 'GIALAI',
+				'PHUYEN' => 'DAKLAK', 'NINHTHUAN' => 'KHANHHOA',
+				'DAKNONG' => 'LAMDONG', 'BINHTHUAN' => 'LAMDONG',
+				'BINHPHUOC' => 'DONGNAI', 'LONGAN' => 'TAYNINH', 'TIENGIANG' => 'DONGTHAP',
+				'BENTRE' => 'VINHLONG', 'TRAVINH' => 'VINHLONG', 'KIENGIANG' => 'ANGIANG',
+				'HAUGIANG' => 'CANTHO', 'SOCTRANG' => 'CANTHO', 'BACLIEU' => 'CAMAU',
+				// Ánh xạ mã số GSO cũ (devvn).
+				'01' => 'HANOI', '02' => 'TUYENQUANG', '04' => 'CAOBANG', '06' => 'THAINGUYEN', '08' => 'TUYENQUANG',
+				'10' => 'LAOCAI', '11' => 'DIENBIEN', '12' => 'LAICHAU', '14' => 'SONLA', '15' => 'LAOCAI',
+				'17' => 'PHUTHO', '19' => 'THAINGUYEN', '20' => 'LANGSON', '22' => 'QUANGNINH', '24' => 'BACNINH',
+				'25' => 'PHUTHO', '26' => 'PHUTHO', '27' => 'BACNINH', '30' => 'HAIPHONG', '31' => 'HAIPHONG',
+				'33' => 'HUNGYEN', '34' => 'HUNGYEN', '35' => 'NINHBINH', '36' => 'NINHBINH', '37' => 'NINHBINH',
+				'38' => 'THANHHOA', '40' => 'NGHEAN', '42' => 'HATINH', '44' => 'QUANGTRI', '45' => 'QUANGTRI',
+				'46' => 'HUE', '48' => 'DANANG', '49' => 'DANANG', '51' => 'QUANGNGAI', '52' => 'GIALAI',
+				'54' => 'DAKLAK', '56' => 'KHANHHOA', '58' => 'KHANHHOA', '60' => 'LAMDONG', '62' => 'QUANGNGAI',
+				'64' => 'GIALAI', '66' => 'DAKLAK', '67' => 'LAMDONG', '68' => 'LAMDONG', '70' => 'DONGNAI',
+				'72' => 'TAYNINH', '74' => 'HOCHIMINH', '75' => 'DONGNAI', '77' => 'HOCHIMINH', '79' => 'HOCHIMINH',
+				'80' => 'TAYNINH', '82' => 'DONGTHAP', '83' => 'VINHLONG', '84' => 'VINHLONG', '86' => 'VINHLONG',
+				'87' => 'DONGTHAP', '89' => 'ANGIANG', '91' => 'ANGIANG', '92' => 'CANTHO', '93' => 'CANTHO',
+				'94' => 'CANTHO', '95' => 'CAMAU', '96' => 'CAMAU',
 				'SG' => 'HOCHIMINH', 'HCM' => 'HOCHIMINH', 'HN' => 'HANOI', 'DN' => 'DANANG', 'HP' => 'HAIPHONG', 'CT' => 'CANTHO',
 			);
 			if ( isset( $legacy_map[ $raw ] ) ) {
 				return $legacy_map[ $raw ];
 			}
 			$norm = $this->normalize_vn_geo_key( $val );
-			return isset( $provinces[ $norm ] ) ? $norm : '';
+			if ( isset( $provinces[ $norm ] ) ) {
+				return $norm;
+			}
+			return $legacy_map[ $norm ] ?? '';
 		}
 
 		/**
-		 * Làm sạch giá trị địa chỉ cũ còn lưu trong user_meta (ví dụ mã xã dạng số "27496" từ plugin Vietnam Checkout cũ).
+		 * Làm sạch giá trị địa chỉ cũ còn lưu trong user_meta (bỏ mã số rác hoặc tên Quận/Huyện cũ không còn dùng ở mô hình 2 cấp).
 		 */
 		public function filter_vn_checkout_get_value( mixed $value, string $input ): mixed {
 			if ( 'billing_country' === $input || 'shipping_country' === $input ) {
@@ -3705,13 +3679,12 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				}
 				return '' !== $raw ? $this->normalize_legacy_vn_state_code( $raw ) : '';
 			}
-			if ( in_array( $input, array( 'billing_city', 'shipping_city', 'billing_address_2', 'shipping_address_2' ), true ) ) {
+			if ( 'billing_city' === $input || 'shipping_city' === $input ) {
 				$raw = is_string( $value ) ? trim( $value ) : '';
 				if ( '' === $raw && is_user_logged_in() ) {
 					$raw = trim( (string) get_user_meta( get_current_user_id(), $input, true ) );
 				}
-				// Bỏ qua mã số cũ (như 760, 27496) từ plugin devvn cũ để không hiển thị số rác.
-				if ( '' !== $raw && preg_match( '/^\d+$/', $raw ) ) {
+				if ( '' !== $raw && ( preg_match( '/^\d+$/', $raw ) || preg_match( '/^(Quận|Huyện|Thị xã)\s+/ui', $raw ) ) ) {
 					return '';
 				}
 				return $raw;
@@ -3720,14 +3693,13 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Khóa locale VN cho address-i18n.js của WooCommerce để không tự đảo thứ tự trường hoặc bắt nhập Postcode.
+		 * Khóa locale VN 2 cấp cho address-i18n.js của WooCommerce (Tỉnh/Thành phố -> Phường/Xã, bỏ hẳn address_2/postcode/company).
 		 *
 		 * @param array<string, array<string, mixed>> $locales Locale từng quốc gia.
 		 * @return array<string, array<string, mixed>>
 		 */
 		public function filter_vn_country_locale( array $locales ): array {
 			$hide_unnecessary = ! empty( $this->get_opt( 'vnc_hide_unnecessary', 1 ) );
-			$enable_ward      = ! empty( $this->get_opt( 'vnc_enable_ward', 1 ) );
 			$address_last     = ! empty( $this->get_opt( 'vnc_address_last', 1 ) );
 
 			$locales['VN'] = array(
@@ -3736,27 +3708,24 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					'placeholder' => 'Chọn Tỉnh / Thành phố',
 					'required'    => true,
 					'hidden'      => false,
-					'priority'    => 40,
+					'priority'    => 30,
 				),
 				'city'      => array(
-					'label'       => 'Quận / Huyện',
-					'placeholder' => 'Chọn Quận / Huyện',
+					'label'       => 'Phường / Xã / Đặc khu',
+					'placeholder' => 'Chọn Phường / Xã',
 					'required'    => true,
 					'hidden'      => false,
-					'priority'    => 50,
+					'priority'    => 40,
 				),
 				'address_2' => array(
-					'label'       => 'Xã / Phường / Thị trấn',
-					'placeholder' => 'Chọn Xã / Phường / Thị trấn',
-					'required'    => $enable_ward,
-					'hidden'      => ! $enable_ward,
-					'priority'    => 60,
+					'required' => false,
+					'hidden'   => true,
 				),
 				'address_1' => array(
 					'label'       => 'Địa chỉ cụ thể',
 					'placeholder' => 'Số nhà, tên đường, tòa nhà...',
 					'required'    => true,
-					'priority'    => $address_last ? 70 : 35,
+					'priority'    => $address_last ? 50 : 28,
 				),
 				'postcode'  => array(
 					'required' => false,
@@ -3772,14 +3741,13 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Tùy chỉnh trường địa chỉ mặc định (dùng chung cho Billing, Shipping và My Account).
+		 * Tùy chỉnh trường địa chỉ mặc định 2 cấp (dùng chung cho Billing, Shipping và My Account).
 		 *
 		 * @param array<string, array<string, mixed>> $fields Các trường địa chỉ.
 		 * @return array<string, array<string, mixed>>
 		 */
 		public function filter_vn_default_address_fields( array $fields ): array {
 			$merge_fullname   = ! empty( $this->get_opt( 'vnc_merge_fullname', 1 ) );
-			$enable_ward      = ! empty( $this->get_opt( 'vnc_enable_ward', 1 ) );
 			$address_last     = ! empty( $this->get_opt( 'vnc_address_last', 1 ) );
 			$hide_unnecessary = ! empty( $this->get_opt( 'vnc_hide_unnecessary', 1 ) );
 
@@ -3816,43 +3784,35 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				$fields['state']['placeholder'] = 'Chọn Tỉnh / Thành phố';
 				$fields['state']['required']    = true;
 				$fields['state']['class']       = array( 'form-row-first', 'address-field' );
-				$fields['state']['priority']    = 40;
+				$fields['state']['priority']    = 30;
 			}
 
 			if ( isset( $fields['city'] ) ) {
-				$fields['city']['label']       = 'Quận / Huyện';
-				$fields['city']['placeholder'] = 'Chọn Quận / Huyện';
+				$fields['city']['label']       = 'Phường / Xã / Đặc khu';
+				$fields['city']['placeholder'] = 'Chọn Phường / Xã';
 				$fields['city']['required']    = true;
 				$fields['city']['class']       = array( 'form-row-last', 'address-field' );
-				$fields['city']['priority']    = 50;
+				$fields['city']['priority']    = 40;
 			}
 
 			if ( isset( $fields['address_2'] ) ) {
-				if ( $enable_ward ) {
-					$fields['address_2']['label']       = 'Xã / Phường / Thị trấn';
-					$fields['address_2']['placeholder'] = 'Chọn Xã / Phường / Thị trấn';
-					$fields['address_2']['required']    = true;
-					$fields['address_2']['class']       = array( 'form-row-first', 'address-field' );
-					$fields['address_2']['priority']    = 60;
-				} else {
-					$fields['address_2']['required'] = false;
-					$fields['address_2']['class']    = array( 'ssb-vnc-hidden-field' );
-				}
+				$fields['address_2']['required'] = false;
+				$fields['address_2']['class']    = array( 'ssb-vnc-hidden-field' );
 			}
 
 			if ( isset( $fields['address_1'] ) ) {
 				$fields['address_1']['label']       = 'Địa chỉ cụ thể';
 				$fields['address_1']['placeholder'] = 'Số nhà, tên đường, tòa nhà...';
 				$fields['address_1']['required']    = true;
-				$fields['address_1']['class']       = array( $enable_ward ? 'form-row-last' : 'form-row-wide', 'address-field' );
-				$fields['address_1']['priority']    = $address_last ? 70 : 35;
+				$fields['address_1']['class']       = array( 'form-row-wide', 'address-field' );
+				$fields['address_1']['priority']    = $address_last ? 50 : 28;
 			}
 
 			return $fields;
 		}
 
 		/**
-		 * Đảm bảo trường Billing (dùng cho cả Checkout & My Account) luôn hiện đủ 63 Tỉnh/Thành phố.
+		 * Đảm bảo trường Billing luôn đúng thứ tự: Họ tên -> SĐT + Email -> Tỉnh/TP + Phường/Xã -> Địa chỉ cụ thể.
 		 *
 		 * @param array<string, array<string, mixed>> $fields Danh sách trường Billing.
 		 * @return array<string, array<string, mixed>>
@@ -3862,7 +3822,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Đảm bảo trường Shipping luôn hiện đủ 63 Tỉnh/Thành phố & SĐT người nhận.
+		 * Đảm bảo trường Shipping luôn chuẩn 2 cấp + SĐT người nhận.
 		 *
 		 * @param array<string, array<string, mixed>> $fields Danh sách trường Shipping.
 		 * @return array<string, array<string, mixed>>
@@ -3872,7 +3832,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Áp dụng cấu trúc chuẩn Việt Nam cho 1 nhóm trường (billing hoặc shipping) — ép hiện đủ 63 Tỉnh/Thành ngay từ HTML.
+		 * Áp dụng cấu trúc 2 cấp Việt Nam + sắp xếp chuẩn ưu tiên (uasort) để SĐT luôn nằm ngay sau Họ và tên.
 		 *
 		 * @param array<string, array<string, mixed>> $group_fields Các trường trong nhóm.
 		 * @param string                              $group        Tên nhóm ('billing' hoặc 'shipping').
@@ -3880,7 +3840,6 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		 */
 		private function apply_vn_group_fields( array $group_fields, string $group ): array {
 			$merge_fullname   = ! empty( $this->get_opt( 'vnc_merge_fullname', 1 ) );
-			$enable_ward      = ! empty( $this->get_opt( 'vnc_enable_ward', 1 ) );
 			$address_last     = ! empty( $this->get_opt( 'vnc_address_last', 1 ) );
 			$hide_unnecessary = ! empty( $this->get_opt( 'vnc_hide_unnecessary', 1 ) );
 			$email_optional   = ! empty( $this->get_opt( 'vnc_email_optional', 1 ) );
@@ -3892,7 +3851,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					$group_fields[ $group . '_last_name' ]['label']       = 'shipping' === $group ? 'Họ và tên người nhận' : 'Họ và tên';
 					$group_fields[ $group . '_last_name' ]['placeholder'] = 'Nhập họ và tên đầy đủ';
 					$group_fields[ $group . '_last_name' ]['required']    = true;
-					$group_fields[ $group . '_last_name' ]['class']       = array( 'form-row-wide' );
+					$group_fields[ $group . '_last_name' ]['class']       = array( 'form-row-wide', 'ssb-vnc-f-name' );
 					$group_fields[ $group . '_last_name' ]['priority']    = 10;
 				}
 			}
@@ -3901,24 +3860,26 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				unset( $group_fields[ $group . '_company' ] );
 				unset( $group_fields[ $group . '_postcode' ] );
 				if ( isset( $group_fields[ $group . '_country' ] ) ) {
-					$group_fields[ $group . '_country' ]['default'] = 'VN';
-					$group_fields[ $group . '_country' ]['class']   = array( 'ssb-vnc-hidden-field' );
+					$group_fields[ $group . '_country' ]['default']  = 'VN';
+					$group_fields[ $group . '_country' ]['class']    = array( 'ssb-vnc-hidden-field' );
+					$group_fields[ $group . '_country' ]['priority'] = 99;
 				}
 			}
 
+			// Hàng 2: Số điện thoại ngay sau Họ và tên, cùng hàng với Email.
 			if ( 'billing' === $group ) {
 				if ( isset( $group_fields['billing_phone'] ) ) {
 					$group_fields['billing_phone']['label']       = 'Số điện thoại';
 					$group_fields['billing_phone']['placeholder'] = 'Nhập số điện thoại nhận hàng';
 					$group_fields['billing_phone']['required']    = true;
-					$group_fields['billing_phone']['class']       = array( 'form-row-first' );
+					$group_fields['billing_phone']['class']       = array( 'form-row-first', 'ssb-vnc-f-phone' );
 					$group_fields['billing_phone']['priority']    = 20;
 				}
 				if ( isset( $group_fields['billing_email'] ) ) {
-					$group_fields['billing_email']['label']       = $email_optional ? 'Email (không bắt buộc)' : 'Địa chỉ Email';
-					$group_fields['billing_email']['placeholder'] = $email_optional ? 'Email nhận xác nhận đơn (tùy chọn)' : 'Nhập địa chỉ email';
+					$group_fields['billing_email']['label']       = 'Email';
+					$group_fields['billing_email']['placeholder'] = $email_optional ? 'Email nhận thông báo đơn hàng' : 'Nhập địa chỉ email';
 					$group_fields['billing_email']['required']    = ! $email_optional;
-					$group_fields['billing_email']['class']       = array( 'form-row-last' );
+					$group_fields['billing_email']['class']       = array( 'form-row-last', 'ssb-vnc-f-email' );
 					$group_fields['billing_email']['priority']    = 25;
 				}
 			} elseif ( 'shipping' === $group && $shipping_phone ) {
@@ -3927,13 +3888,13 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					'label'       => 'Số điện thoại người nhận',
 					'placeholder' => 'Nhập số điện thoại người nhận hàng',
 					'required'    => true,
-					'class'       => array( 'form-row-wide' ),
+					'class'       => array( 'form-row-wide', 'ssb-vnc-f-phone' ),
 					'validate'    => array( 'phone' ),
 					'priority'    => 20,
 				);
 			}
 
-			// Tỉnh / Thành phố: luôn render thẳng <select> đủ 63 tỉnh (không bao giờ bị locale mặc định của WooCommerce ẩn).
+			// Hàng 3 (2 cấp hành chính mới): Cấp 1 = 34 Tỉnh / Thành phố.
 			$province_options = array( '' => 'Chọn Tỉnh / Thành phố' ) + self::get_vn_provinces();
 			$group_fields[ $group . '_state' ] = array_merge(
 				is_array( $group_fields[ $group . '_state' ] ?? null ) ? $group_fields[ $group . '_state' ] : array(),
@@ -3944,16 +3905,16 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					'options'     => $province_options,
 					'required'    => true,
 					'hidden'      => false,
-					'class'       => array( 'form-row-first', 'address-field', 'update_totals_on_change', 'ssb-vnc-state-row' ),
+					'class'       => array( 'form-row-first', 'address-field', 'update_totals_on_change', 'ssb-vnc-state-row', 'ssb-vnc-f-state' ),
 					'input_class' => array( 'ssb-vnc-select', 'ssb-vnc-state-select' ),
-					'priority'    => 40,
+					'priority'    => 30,
 				)
 			);
 
-			// Quận / Huyện (chuyển sang select, tự nạp giá trị đang gửi nếu POST để vượt validate chuẩn WooCommerce).
+			// Hàng 3 (2 cấp hành chính mới): Cấp 2 = Phường / Xã / Đặc khu (lưu vào trường city chuẩn WooCommerce).
 			$city_key  = $group . '_city';
 			$posted_ct = isset( $_POST[ $city_key ] ) && is_string( $_POST[ $city_key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $city_key ] ) ) : '';
-			$city_opts = array( '' => 'Chọn Quận / Huyện' );
+			$city_opts = array( '' => 'Chọn Phường / Xã' );
 			if ( '' !== $posted_ct && ! preg_match( '/^\d+$/', $posted_ct ) ) {
 				$city_opts[ $posted_ct ] = $posted_ct;
 			}
@@ -3961,54 +3922,44 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				is_array( $group_fields[ $city_key ] ?? null ) ? $group_fields[ $city_key ] : array(),
 				array(
 					'type'        => 'select',
-					'label'       => 'Quận / Huyện',
-					'placeholder' => 'Chọn Quận / Huyện',
+					'label'       => 'Phường / Xã / Đặc khu',
+					'placeholder' => 'Chọn Phường / Xã',
 					'options'     => $city_opts,
 					'required'    => true,
 					'hidden'      => false,
-					'class'       => array( 'form-row-last', 'address-field', 'ssb-vnc-city-row' ),
-					'input_class' => array( 'ssb-vnc-select', 'ssb-vnc-city-select' ),
-					'priority'    => 50,
+					'class'       => array( 'form-row-last', 'address-field', 'ssb-vnc-ward-row', 'ssb-vnc-f-ward' ),
+					'input_class' => array( 'ssb-vnc-select', 'ssb-vnc-ward-select' ),
+					'priority'    => 40,
 				)
 			);
 
-			// Xã / Phường / Thị trấn.
-			$ward_key = $group . '_address_2';
-			if ( $enable_ward ) {
-				$posted_wd = isset( $_POST[ $ward_key ] ) && is_string( $_POST[ $ward_key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $ward_key ] ) ) : '';
-				$ward_opts = array( '' => 'Chọn Xã / Phường / Thị trấn' );
-				if ( '' !== $posted_wd && ! preg_match( '/^\d+$/', $posted_wd ) ) {
-					$ward_opts[ $posted_wd ] = $posted_wd;
-				}
-				$group_fields[ $ward_key ] = array(
-					'type'        => 'select',
-					'label'       => 'Xã / Phường / Thị trấn',
-					'placeholder' => 'Chọn Xã / Phường / Thị trấn',
-					'options'     => $ward_opts,
-					'required'    => true,
-					'hidden'      => false,
-					'class'       => array( 'form-row-first', 'address-field', 'ssb-vnc-ward-row' ),
-					'input_class' => array( 'ssb-vnc-select', 'ssb-vnc-ward-select' ),
-					'priority'    => 60,
-				);
-			} else {
-				unset( $group_fields[ $ward_key ] );
-			}
+			// Bỏ hoàn toàn cấp thứ 3 (address_2) theo mô hình hành chính 2 cấp mới.
+			unset( $group_fields[ $group . '_address_2' ] );
 
-			// Địa chỉ cụ thể xuống cuối cùng.
+			// Hàng 4 (Full-width): Địa chỉ cụ thể xuống cuối cùng.
 			if ( isset( $group_fields[ $group . '_address_1' ] ) ) {
 				$group_fields[ $group . '_address_1' ]['label']       = 'Địa chỉ cụ thể';
-				$group_fields[ $group . '_address_1' ]['placeholder'] = 'Số nhà, tên đường, tòa nhà...';
+				$group_fields[ $group . '_address_1' ]['placeholder'] = 'Số nhà, tên đường, khu phố, tòa nhà...';
 				$group_fields[ $group . '_address_1' ]['required']    = true;
-				$group_fields[ $group . '_address_1' ]['class']       = array( $enable_ward ? 'form-row-last' : 'form-row-wide', 'address-field' );
-				$group_fields[ $group . '_address_1' ]['priority']    = $address_last ? 70 : 35;
+				$group_fields[ $group . '_address_1' ]['class']       = array( 'form-row-wide', 'address-field', 'ssb-vnc-f-addr' );
+				$group_fields[ $group . '_address_1' ]['priority']    = $address_last ? 50 : 28;
 			}
+
+			// Sắp xếp lại thứ tự khóa mảng theo priority để HTML render chuẩn thứ tự Họ tên -> SĐT -> Email -> Tỉnh -> Phường/Xã -> Địa chỉ.
+			uasort(
+				$group_fields,
+				static function ( array $a, array $b ): int {
+					$pa = isset( $a['priority'] ) ? (int) $a['priority'] : 50;
+					$pb = isset( $b['priority'] ) ? (int) $b['priority'] : 50;
+					return $pa <=> $pb;
+				}
+			);
 
 			return $group_fields;
 		}
 
 		/**
-		 * Tinh chỉnh chi tiết form Checkout (Billing & Shipping) theo thói quen đặt hàng tại Việt Nam.
+		 * Tinh chỉnh chi tiết form Checkout (Billing & Shipping) theo thói quen đặt hàng 2 cấp tại Việt Nam.
 		 *
 		 * @param array<string, array<string, mixed>> $fields Toàn bộ trường checkout.
 		 * @return array<string, array<string, mixed>>
@@ -4021,7 +3972,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			}
 
 			if ( isset( $fields['order']['order_comments'] ) ) {
-				$fields['order']['order_comments']['label']       = 'Ghi chú đơn hàng (tùy chọn)';
+				$fields['order']['order_comments']['label']       = 'Ghi chú đơn hàng';
 				$fields['order']['order_comments']['placeholder'] = 'Ghi chú giao hàng (vd: giao giờ hành chính, gọi trước khi giao, chọn size...)';
 				$fields['order']['order_comments']['class']       = array( 'form-row-wide' );
 			}
@@ -4099,7 +4050,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Tính phí vận chuyển thông minh theo Tỉnh/Thành phố, Quận/Huyện & Giá trị đơn hàng (PRO).
+		 * Tính phí vận chuyển thông minh theo Tỉnh/Thành phố, Phường/Xã (2 cấp) & Giá trị đơn hàng (PRO).
 		 *
 		 * @param array<string, \WC_Shipping_Rate> $rates   Danh sách phương thức vận chuyển hiện có.
 		 * @param array<string, mixed>             $package Gói hàng hiện tại.
@@ -4128,14 +4079,14 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$state_norm      = $this->normalize_vn_geo_key( $dest_state );
 			$state_name_norm = isset( $provinces[ $dest_state ] ) ? $this->normalize_vn_geo_key( $provinces[ $dest_state ] ) : $state_norm;
 			$city_norm       = $this->normalize_vn_geo_key( $dest_city );
-			$city_short_norm = (string) preg_replace( '/^(QUAN|HUYEN|THIXA|THANHPHO)/', '', $city_norm );
+			$city_short_norm = (string) preg_replace( '/^(PHUONG|XA|DACKHU|THITRAN|QUAN|HUYEN|THIXA|THANHPHO)/', '', $city_norm );
 
 			$fee      = max( 0, (int) $this->get_opt( 'vnc_shipping_default_fee', 30000 ) );
 			$free_min = max( 0, (int) $this->get_opt( 'vnc_shipping_free_min', 500000 ) );
 
 			$rules_raw = (string) $this->get_opt( 'vnc_shipping_rules', '' );
 			$lines     = preg_split( '/\r\n|\r|\n/', $rules_raw );
-			$best_prio = 0; // 1 = khớp tỉnh, 2 = khớp tỉnh + quận/huyện.
+			$best_prio = 0; // 1 = khớp tỉnh, 2 = khớp tỉnh + phường/xã.
 
 			if ( is_array( $lines ) && '' !== $state_norm ) {
 				foreach ( $lines as $line ) {
@@ -4148,15 +4099,17 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						continue;
 					}
 					$r_prov     = $this->normalize_vn_geo_key( $parts[0] );
-					$r_dist_str = $parts[1];
+					$r_ward_str = $parts[1];
 					$r_fee      = max( 0, (int) preg_replace( '/[^\d]/', '', $parts[2] ) );
 					$r_free     = isset( $parts[3] ) ? max( 0, (int) preg_replace( '/[^\d]/', '', $parts[3] ) ) : 0;
 
-					// Hỗ trợ bí danh HCM / HN.
+					// Hỗ trợ bí danh phổ biến (HCM / HN / Huế).
 					if ( 'HCM' === $r_prov || 'TPHCM' === $r_prov ) {
 						$r_prov = 'HOCHIMINH';
 					} elseif ( 'HN' === $r_prov ) {
 						$r_prov = 'HANOI';
+					} elseif ( 'THUATHIENHUE' === $r_prov ) {
+						$r_prov = 'HUE';
 					}
 
 					$prov_match = ( $r_prov === $state_norm || $r_prov === $state_name_norm || '*' === $parts[0] );
@@ -4164,20 +4117,20 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						continue;
 					}
 
-					if ( '' === $r_dist_str ) {
+					if ( '' === $r_ward_str ) {
 						if ( $best_prio < 1 ) {
 							$best_prio = 1;
 							$fee       = $r_fee;
 							$free_min  = $r_free;
 						}
 					} elseif ( '' !== $city_norm ) {
-						$dist_list = array_filter( array_map( 'trim', explode( ',', $r_dist_str ) ) );
-						foreach ( $dist_list as $d_item ) {
-							$dn       = $this->normalize_vn_geo_key( $d_item );
-							$dn_short = (string) preg_replace( '/^(QUAN|HUYEN|THIXA|THANHPHO|Q)/', '', $dn );
+						$ward_list = array_filter( array_map( 'trim', explode( ',', $r_ward_str ) ) );
+						foreach ( $ward_list as $w_item ) {
+							$wn       = $this->normalize_vn_geo_key( $w_item );
+							$wn_short = (string) preg_replace( '/^(PHUONG|XA|DACKHU|THITRAN|QUAN|HUYEN|THIXA|THANHPHO|P|Q)/', '', $wn );
 							if (
-								$dn === $city_norm ||
-								( '' !== $dn_short && $dn_short === $city_short_norm )
+								$wn === $city_norm ||
+								( '' !== $wn_short && $wn_short === $city_short_norm )
 							) {
 								$best_prio = 2;
 								$fee       = $r_fee;
@@ -4272,7 +4225,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Kiểm tra xem các quy tắc ship hiện tại có chứa quy tắc theo Quận/Huyện không (để biết có cần tính lại phí ship khi đổi Quận không).
+		 * Kiểm tra xem các quy tắc ship hiện tại có chứa quy tắc theo Phường/Xã không (để biết có cần tính lại phí ship khi đổi Phường/Xã không).
 		 */
 		private function vn_shipping_has_district_rules(): bool {
 			if ( empty( $this->get_opt( 'vnc_shipping_enabled', 1 ) ) ) {
@@ -4294,6 +4247,169 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				}
 			}
 			return false;
+		}
+
+		/**
+		 * Kiểm tra xem có đang ở bảng "Đơn hàng của bạn" trên trang Thanh toán (hoặc AJAX update_order_review) hay không.
+		 * Đảm bảo KHÔNG ảnh hưởng trang Giỏ hàng (/cart/) hay Mini-cart.
+		 */
+		private function is_vn_checkout_review_context(): bool {
+			if ( function_exists( 'is_cart' ) && is_cart() ) {
+				return false;
+			}
+			if ( wp_doing_ajax() ) {
+				$wc_ajax = isset( $_REQUEST['wc-ajax'] ) ? sanitize_key( (string) wp_unslash( $_REQUEST['wc-ajax'] ) ) : '';
+				return 'update_order_review' === $wc_ajax;
+			}
+			if ( function_exists( 'is_checkout' ) && is_checkout() ) {
+				if ( function_exists( 'is_wc_endpoint_url' ) && ( is_wc_endpoint_url( 'order-received' ) || is_wc_endpoint_url( 'order-pay' ) ) ) {
+					return false;
+				}
+				return true;
+			}
+			return false;
+		}
+
+		/**
+		 * Thêm ảnh sản phẩm nhỏ 54x54 sắc nét vào tên sản phẩm trong bảng "Đơn hàng của bạn" trên trang Thanh toán.
+		 * Dùng thẻ <span> & <img> chuẩn wp_kses_post() của WooCommerce.
+		 *
+		 * @param string               $name          Tên sản phẩm gốc.
+		 * @param array<string, mixed> $cart_item     Thông tin dòng giỏ hàng.
+		 * @param string               $cart_item_key Khóa dòng giỏ hàng.
+		 * @return string
+		 */
+		public function filter_vn_checkout_cart_item_name( string $name, array $cart_item, string $cart_item_key ): string {
+			if ( ! $this->is_vn_checkout_review_context() ) {
+				return $name;
+			}
+			if ( empty( $this->get_opt( 'vnc_checkout_cart_edit', 1 ) ) && empty( $this->get_opt( 'vnc_ui_decor_enabled', 1 ) ) ) {
+				return $name;
+			}
+
+			$product   = isset( $cart_item['data'] ) && is_object( $cart_item['data'] ) ? $cart_item['data'] : null;
+			$thumb_url = '';
+			if ( $product && method_exists( $product, 'get_image_id' ) ) {
+				$img_id = (int) $product->get_image_id();
+				if ( $img_id > 0 ) {
+					$src = wp_get_attachment_image_url( $img_id, 'woocommerce_gallery_thumbnail' );
+					if ( is_string( $src ) && '' !== $src ) {
+						$thumb_url = $src;
+					}
+				}
+			}
+			if ( '' === $thumb_url && function_exists( 'wc_placeholder_img_src' ) ) {
+				$thumb_url = (string) wc_placeholder_img_src( 'woocommerce_gallery_thumbnail' );
+			}
+
+			$img_html = '' !== $thumb_url
+				? '<img class="ssb-vnc-item-thumb" src="' . esc_url( $thumb_url ) . '" alt="" width="46" height="46" loading="lazy" />'
+				: '';
+
+			return '<span class="ssb-vnc-item-head">' . $img_html . '<span class="ssb-vnc-item-title">' . $name . '</span></span>';
+		}
+
+		/**
+		 * Thay thế chữ "× 1" trong bảng "Đơn hàng của bạn" bằng bộ nút chỉnh số lượng (− [qty] +) và nút Xóa ngay tại trang Thanh toán.
+		 *
+		 * @param string               $qty_html      HTML số lượng mặc định của WooCommerce.
+		 * @param array<string, mixed> $cart_item     Thông tin dòng giỏ hàng.
+		 * @param string               $cart_item_key Khóa dòng giỏ hàng.
+		 * @return string
+		 */
+		public function filter_vn_checkout_cart_item_quantity( string $qty_html, array $cart_item, string $cart_item_key ): string {
+			if ( ! $this->is_vn_checkout_review_context() ) {
+				return $qty_html;
+			}
+
+			$product           = isset( $cart_item['data'] ) && is_object( $cart_item['data'] ) ? $cart_item['data'] : null;
+			$qty               = max( 1, (int) ( $cart_item['quantity'] ?? 1 ) );
+			$sold_individually = $product && method_exists( $product, 'is_sold_individually' ) && $product->is_sold_individually();
+			$max_qty           = ( $product && method_exists( $product, 'get_max_purchase_quantity' ) ) ? (int) $product->get_max_purchase_quantity() : -1;
+			$max_attr          = $max_qty > 0 ? ' max="' . esc_attr( (string) $max_qty ) . '"' : '';
+			$key_attr          = esc_attr( $cart_item_key );
+
+			$html = '<div class="ssb-vnc-item-controls" data-cart-key="' . $key_attr . '">';
+			if ( $sold_individually ) {
+				$html .= '<span class="ssb-vnc-qty-fixed">SL: 1</span>';
+			} else {
+				$html .= '<div class="ssb-vnc-qty-box">';
+				$html .= '<button type="button" class="ssb-vnc-qty-btn ssb-vnc-qty-minus" aria-label="Giảm số lượng">&minus;</button>';
+				$html .= '<input type="number" class="ssb-vnc-qty-input" value="' . esc_attr( (string) $qty ) . '" min="1"' . $max_attr . ' step="1" inputmode="numeric" aria-label="Số lượng sản phẩm" />';
+				$html .= '<button type="button" class="ssb-vnc-qty-btn ssb-vnc-qty-plus" aria-label="Tăng số lượng">+</button>';
+				$html .= '</div>';
+			}
+			$html .= '<button type="button" class="ssb-vnc-remove-btn" title="Xóa sản phẩm khỏi đơn hàng" aria-label="Xóa sản phẩm">';
+			$html .= '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+			$html .= '<span>Xóa</span>';
+			$html .= '</button>';
+			$html .= '</div>';
+
+			return $html;
+		}
+
+		/**
+		 * Xử lý AJAX cập nhật số lượng hoặc xóa sản phẩm trực tiếp trên trang Thanh toán.
+		 */
+		public function ajax_vn_checkout_update_cart_item(): void {
+			if ( ! check_ajax_referer( 'ssb_vnc_cart_nonce', 'nonce', false ) ) {
+				wp_send_json_error( array( 'message' => 'Phiên làm việc đã hết hạn, vui lòng tải lại trang.' ), 403 );
+			}
+
+			if ( ! function_exists( 'WC' ) ) {
+				wp_send_json_error( array( 'message' => 'WooCommerce chưa sẵn sàng.' ), 400 );
+			}
+
+			if ( null === WC()->cart && function_exists( 'wc_load_cart' ) ) {
+				wc_load_cart();
+			}
+
+			if ( ! isset( WC()->cart ) || ! is_object( WC()->cart ) ) {
+				wp_send_json_error( array( 'message' => 'Không thể khởi tạo giỏ hàng.' ), 400 );
+			}
+
+			$cart_key = isset( $_POST['cart_key'] ) ? sanitize_text_field( (string) wp_unslash( $_POST['cart_key'] ) ) : '';
+			$mode     = isset( $_POST['mode'] ) ? sanitize_key( (string) wp_unslash( $_POST['mode'] ) ) : 'set';
+			$qty      = isset( $_POST['qty'] ) ? (int) wp_unslash( $_POST['qty'] ) : 1;
+
+			if ( '' === $cart_key ) {
+				wp_send_json_error( array( 'message' => 'Thiếu mã sản phẩm.' ), 400 );
+			}
+
+			$cart_items = WC()->cart->get_cart();
+			if ( ! isset( $cart_items[ $cart_key ] ) ) {
+				wp_send_json_success(
+					array(
+						'is_empty' => WC()->cart->is_empty(),
+						'count'    => WC()->cart->get_cart_contents_count(),
+					)
+				);
+			}
+
+			if ( 'remove' === $mode || $qty <= 0 ) {
+				WC()->cart->remove_cart_item( $cart_key );
+			} else {
+				$item    = $cart_items[ $cart_key ];
+				$product = isset( $item['data'] ) && is_object( $item['data'] ) ? $item['data'] : null;
+				if ( $product && method_exists( $product, 'is_sold_individually' ) && $product->is_sold_individually() ) {
+					$qty = 1;
+				} elseif ( $product && method_exists( $product, 'get_max_purchase_quantity' ) ) {
+					$max_qty = (int) $product->get_max_purchase_quantity();
+					if ( $max_qty > 0 && $qty > $max_qty ) {
+						$qty = $max_qty;
+					}
+				}
+				WC()->cart->set_quantity( $cart_key, max( 1, $qty ), true );
+			}
+
+			WC()->cart->calculate_totals();
+
+			wp_send_json_success(
+				array(
+					'is_empty' => WC()->cart->is_empty(),
+					'count'    => WC()->cart->get_cart_contents_count(),
+				)
+			);
 		}
 
 		/**
@@ -4362,8 +4478,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		}
 
 		/**
-		 * Nạp CSS Decor Checkout Pro & JS chọn Tỉnh/Huyện/Xã CHỈ DUY NHẤT tại trang Thanh toán / Sửa địa chỉ Tài khoản.
-		 * 0KB ngoài trang chủ, danh mục, chi tiết sản phẩm. Cache trình duyệt localStorage 30 ngày = 0ms đổi Tỉnh/Huyện/Xã!
+		 * Nạp CSS Decor Checkout Pro, bộ chỉnh số lượng/xóa tại chỗ & JS chọn địa chỉ 2 cấp (34 Tỉnh/TP -> Phường/Xã)
+		 * CHỈ DUY NHẤT tại trang Thanh toán / Sửa địa chỉ Tài khoản (0KB ngoài các trang khác).
 		 */
 		public function output_vn_checkout_assets(): void {
 			if ( ! function_exists( 'is_checkout' ) ) {
@@ -4380,38 +4496,37 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$file_info     = $this->get_vn_geo_cache_file();
 			$static_url    = file_exists( $file_info['path'] ) ? $file_info['url'] . '?v=' . (int) @filemtime( $file_info['path'] ) : '';
 			$rest_url      = rest_url( 'sumstore-core/v1/vn-geo' );
-			$enable_ward   = ! empty( $this->get_opt( 'vnc_enable_ward', 1 ) );
-			$dist_shipping = $this->vn_shipping_has_district_rules();
+			$ward_shipping = $this->vn_shipping_has_district_rules();
 			$decor_enabled = $is_checkout_form && ! empty( $this->get_opt( 'vnc_ui_decor_enabled', 1 ) );
+			$cart_edit     = $is_checkout_form && ! empty( $this->get_opt( 'vnc_checkout_cart_edit', 1 ) );
 			$primary_color = sanitize_hex_color( (string) $this->get_opt( 'vnc_ui_primary_color', '#00779e' ) ) ?: '#00779e';
 			$accent_color  = sanitize_hex_color( (string) $this->get_opt( 'vnc_ui_accent_color', '#d9381e' ) ) ?: '#d9381e';
 
-			// Lấy giá trị địa chỉ đã lưu của khách đăng nhập (lọc sạch mã số cũ từ plugin devvn).
+			// Lấy địa chỉ 2 cấp đã lưu của khách đăng nhập (tự lọc mã số cũ & tên Quận/Huyện cũ 3 cấp).
 			$saved = array(
-				'billing_state'      => '',
-				'billing_city'       => '',
-				'billing_address_2'  => '',
-				'shipping_state'     => '',
-				'shipping_city'      => '',
-				'shipping_address_2' => '',
+				'billing_state'  => '',
+				'billing_city'   => '',
+				'shipping_state' => '',
+				'shipping_city'  => '',
 			);
 			if ( is_user_logged_in() ) {
 				$uid = get_current_user_id();
 				foreach ( array( 'billing', 'shipping' ) as $grp ) {
 					$st = (string) get_user_meta( $uid, $grp . '_state', true );
 					$ct = trim( (string) get_user_meta( $uid, $grp . '_city', true ) );
-					$wd = trim( (string) get_user_meta( $uid, $grp . '_address_2', true ) );
-					$saved[ $grp . '_state' ]     = $this->normalize_legacy_vn_state_code( $st );
-					$saved[ $grp . '_city' ]      = preg_match( '/^\d+$/', $ct ) ? '' : $ct;
-					$saved[ $grp . '_address_2' ] = preg_match( '/^\d+$/', $wd ) ? '' : $wd;
+					$saved[ $grp . '_state' ] = $this->normalize_legacy_vn_state_code( $st );
+					$is_legacy_city           = ( '' === $ct || preg_match( '/^\d+$/', $ct ) || preg_match( '/^(Quận|Huyện|Thị xã|Thành phố)\s+/iu', $ct ) );
+					$saved[ $grp . '_city' ]  = $is_legacy_city ? '' : $ct;
 				}
 			}
 
 			$cfg = array(
 				'staticUrl'    => $static_url,
 				'restUrl'      => $rest_url,
-				'enableWard'   => $enable_ward,
-				'distShipping' => $dist_shipping,
+				'ajaxUrl'      => admin_url( 'admin-ajax.php' ),
+				'cartNonce'    => wp_create_nonce( 'ssb_vnc_cart_nonce' ),
+				'cartEdit'     => $cart_edit,
+				'wardShipping' => $ward_shipping,
 				'provinces'    => self::get_vn_provinces(),
 				'saved'        => $saved,
 			);
@@ -4423,111 +4538,173 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				.woocommerce-checkout #shipping_state_field,
 				.woocommerce-checkout #billing_city_field,
 				.woocommerce-checkout #shipping_city_field{display:block!important}
+				/* Khóa thứ tự form chuẩn VN 2 cấp: Họ tên -> SĐT + Email -> Tỉnh/TP + Phường/Xã -> Địa chỉ cụ thể */
+				.woocommerce-checkout .woocommerce-billing-fields__field-wrapper,
+				.woocommerce-checkout .woocommerce-shipping-fields__field-wrapper{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:15px}
+				.woocommerce-checkout .woocommerce-billing-fields__field-wrapper .form-row,
+				.woocommerce-checkout .woocommerce-shipping-fields__field-wrapper .form-row{float:none!important;width:100%!important;margin:0!important;padding:0!important;clear:none!important}
+				.woocommerce-checkout .woocommerce-billing-fields__field-wrapper .form-row-wide,
+				.woocommerce-checkout .woocommerce-shipping-fields__field-wrapper .form-row-wide{grid-column:1 / -1!important}
+				.woocommerce-checkout #billing_last_name_field,
+				.woocommerce-checkout #shipping_last_name_field{order:10;grid-column:1 / -1!important}
+				.woocommerce-checkout #billing_phone_field{order:20;grid-column:1 / 2!important}
+				.woocommerce-checkout #billing_email_field{order:25;grid-column:2 / 3!important}
+				.woocommerce-checkout #shipping_phone_field{order:20;grid-column:1 / -1!important}
+				.woocommerce-checkout #billing_state_field,
+				.woocommerce-checkout #shipping_state_field{order:30;grid-column:1 / 2!important}
+				.woocommerce-checkout #billing_city_field,
+				.woocommerce-checkout #shipping_city_field{order:40;grid-column:2 / 3!important}
+				.woocommerce-checkout #billing_address_1_field,
+				.woocommerce-checkout #shipping_address_1_field{order:50;grid-column:1 / -1!important}
 				.woocommerce-checkout .form-row select.ssb-vnc-select,
-				.woocommerce-address-fields .form-row select.ssb-vnc-select{width:100%;height:44px;min-height:44px;padding:0 34px 0 13px;border:1px solid #cbd5e1;border-radius:8px;background-color:#fff;color:#0f172a;font-size:14px;line-height:1.4;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:15px;transition:border-color .16s ease,box-shadow .16s ease}
+				.woocommerce-address-fields .form-row select.ssb-vnc-select{width:100%;height:44px;min-height:44px;padding:0 36px 0 13px;border:1.5px solid #cbd5e1;border-radius:8px;background-color:#f8fafc;color:#0f172a;font-size:14px;line-height:1.4;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:15px;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
 				.woocommerce-checkout .form-row select.ssb-vnc-select:focus,
-				.woocommerce-address-fields .form-row select.ssb-vnc-select:focus{border-color:var(--ssb-vnc-primary);outline:none;box-shadow:0 0 0 3px rgba(0,119,158,.14)}
+				.woocommerce-address-fields .form-row select.ssb-vnc-select:focus{border-color:var(--ssb-vnc-primary);background-color:#fff;outline:none;box-shadow:0 0 0 3px rgba(0,119,158,.15)}
+				/* Ảnh SP + Bộ chỉnh số lượng (+/-) & Xóa ngay trong bảng Đơn hàng của bạn */
+				.woocommerce-checkout-review-order-table tr.cart_item.is-updating{opacity:.52;pointer-events:none;transition:opacity .15s ease}
+				.ssb-vnc-item-head{display:flex;align-items:flex-start;gap:11px}
+				.ssb-vnc-item-thumb{width:46px!important;height:46px!important;min-width:46px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;object-fit:cover;display:block;margin-top:1px}
+				.ssb-vnc-item-title{display:block;font-size:13.5px;font-weight:600;color:#0f172a;line-height:1.42}
+				.ssb-vnc-item-controls{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
+				.ssb-vnc-qty-box{display:inline-flex;align-items:center;border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;overflow:hidden;height:30px}
+				.ssb-vnc-qty-btn{width:28px!important;height:28px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:#f8fafc!important;color:#0f172a!important;font-size:15px!important;font-weight:700!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;transition:background-color .14s ease,color .14s ease;box-shadow:none!important}
+				.ssb-vnc-qty-btn:hover{background:#e2e8f0!important;color:#0f172a!important}
+				.ssb-vnc-qty-input{width:38px!important;height:28px!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:0!important;border-left:1px solid #e2e8f0!important;border-right:1px solid #e2e8f0!important;border-radius:0!important;background:#fff!important;color:#0f172a!important;text-align:center!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important;-moz-appearance:textfield}
+				.ssb-vnc-qty-input::-webkit-outer-spin-button,
+				.ssb-vnc-qty-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+				.ssb-vnc-qty-fixed{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:6px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12px;font-weight:600;color:#334155}
+				.ssb-vnc-remove-btn{display:inline-flex!important;align-items:center;gap:4px;height:30px!important;min-height:0!important;padding:0 9px!important;margin:0!important;border:1px solid #e2e8f0!important;border-radius:7px!important;background:#fff!important;color:#64748b!important;font-size:12px!important;font-weight:600!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important;cursor:pointer;box-shadow:none!important;transition:all .14s ease}
+				.ssb-vnc-remove-btn:hover{border-color:#fca5a5!important;background:#fef2f2!important;color:#dc2626!important}
+				@media (max-width:600px){
+					.woocommerce-checkout .woocommerce-billing-fields__field-wrapper,
+					.woocommerce-checkout .woocommerce-shipping-fields__field-wrapper{grid-template-columns:1fr}
+					.woocommerce-checkout #billing_phone_field,
+					.woocommerce-checkout #billing_email_field,
+					.woocommerce-checkout #billing_state_field,
+					.woocommerce-checkout #billing_city_field,
+					.woocommerce-checkout #shipping_state_field,
+					.woocommerce-checkout #shipping_city_field{grid-column:1 / -1!important}
+				}
 				<?php if ( $decor_enabled ) : ?>
-				/* ===== SUMSTORE CHECKOUT DECOR PRO (Scoped 100% trong trang Thanh toán) ===== */
-				body.ssb-vnc-pro-ui #main{background-color:#f6f8fa}
-				body.ssb-vnc-pro-ui .woocommerce{max-width:1180px;margin:0 auto;padding:24px 0 52px}
+				/* ===== SUMSTORE CHECKOUT DECOR PRO v1.5.3 (Rõ nét, phân cấp mạch lạc, triệt tiêu khung trống Flatsome) ===== */
+				body.ssb-vnc-pro-ui #main{background-color:#eef2f6}
+				body.ssb-vnc-pro-ui .woocommerce{max-width:1200px;margin:0 auto;padding:24px 0 56px}
 				/* 3-Step Checkout Stepper */
-				body.ssb-vnc-pro-ui .ssb-vnc-stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 26px;padding:14px 20px;background:#fff;border:1px solid #e2e8f0;border-radius:12px}
+				body.ssb-vnc-pro-ui .ssb-vnc-stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 24px;padding:15px 22px;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 14px -4px rgba(15,23,42,.06)}
 				body.ssb-vnc-pro-ui .ssb-vnc-step{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:13.5px;font-weight:600;color:#64748b;white-space:nowrap;transition:color .16s ease}
 				body.ssb-vnc-pro-ui a.ssb-vnc-step:hover{color:#0f172a}
-				body.ssb-vnc-pro-ui .ssb-vnc-step-num{width:26px;height:26px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;flex-shrink:0}
+				body.ssb-vnc-pro-ui .ssb-vnc-step-num{width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;background:#f1f5f9;color:#64748b;border:1.5px solid #cbd5e1;flex-shrink:0}
 				body.ssb-vnc-pro-ui .ssb-vnc-step.is-done{color:#0f172a}
 				body.ssb-vnc-pro-ui .ssb-vnc-step.is-done .ssb-vnc-step-num{background:#ecfdf5;border-color:#10b981;color:#059669}
-				body.ssb-vnc-pro-ui .ssb-vnc-step.is-active{color:#0f172a}
-				body.ssb-vnc-pro-ui .ssb-vnc-step.is-active .ssb-vnc-step-num{background:var(--ssb-vnc-primary);border-color:var(--ssb-vnc-primary);color:#fff}
-				body.ssb-vnc-pro-ui .ssb-vnc-step-line{flex:1;max-width:72px;height:1px;background:#cbd5e1}
+				body.ssb-vnc-pro-ui .ssb-vnc-step.is-active{color:#0f172a;font-weight:700}
+				body.ssb-vnc-pro-ui .ssb-vnc-step.is-active .ssb-vnc-step-num{background:var(--ssb-vnc-primary);border-color:var(--ssb-vnc-primary);color:#fff;box-shadow:0 0 0 3px rgba(0,119,158,.18)}
+				body.ssb-vnc-pro-ui .ssb-vnc-step-line{flex:1;max-width:84px;height:2px;background:#cbd5e1;border-radius:99px}
 				body.ssb-vnc-pro-ui .ssb-vnc-step-line.is-done{background:#10b981}
 				/* Coupon & Notice Bar */
 				body.ssb-vnc-pro-ui .woocommerce-form-coupon-toggle .woocommerce-info,
-				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info{background:#fff!important;border:1px solid #e2e8f0!important;border-radius:10px!important;padding:13px 18px!important;margin:0 0 18px!important;color:#334155!important;font-size:13.5px!important;box-shadow:none!important}
+				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info{background:#fff!important;border:1.5px solid #cbd5e1!important;border-left:4px solid var(--ssb-vnc-primary)!important;border-radius:10px!important;padding:13px 18px!important;margin:0 0 18px!important;color:#1e293b!important;font-size:13.5px!important;box-shadow:0 2px 8px -2px rgba(15,23,42,.05)!important}
 				body.ssb-vnc-pro-ui .woocommerce-form-coupon-toggle .woocommerce-info a,
-				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info a{color:var(--ssb-vnc-primary);font-weight:600;text-decoration:underline;text-underline-offset:3px}
-				body.ssb-vnc-pro-ui form.checkout_coupon{background:#fff!important;border:1px solid #e2e8f0!important;border-radius:10px!important;padding:18px 20px!important;margin:0 0 20px!important}
-				body.ssb-vnc-pro-ui form.checkout_coupon .button{background:var(--ssb-vnc-primary)!important;color:#fff!important;border-radius:8px!important;height:44px;padding:0 20px;font-weight:600;text-transform:none;letter-spacing:0}
-				/* Main 2-Column Layout */
+				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info a{color:var(--ssb-vnc-primary);font-weight:700;text-decoration:underline;text-underline-offset:3px}
+				body.ssb-vnc-pro-ui form.checkout_coupon{background:#fff!important;border:1.5px solid #cbd5e1!important;border-radius:10px!important;padding:18px 20px!important;margin:0 0 20px!important}
+				body.ssb-vnc-pro-ui form.checkout_coupon .button{background:var(--ssb-vnc-primary)!important;color:#fff!important;border-radius:8px!important;height:44px;padding:0 20px;font-weight:700;text-transform:none;letter-spacing:0}
+				/* Main 2-Column Layout — Triệt tiêu hoàn toàn khung phụ & 2 đường gạch trống của Flatsome */
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .row.pt-0{align-items:flex-start}
-				body.ssb-vnc-pro-ui #customer_details{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:28px 28px 24px;box-shadow:0 4px 20px -6px rgba(15,23,42,.06)}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .large-7.col > .col-inner{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+				body.ssb-vnc-pro-ui #customer_details{background:#fff!important;border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;padding:28px 28px 26px!important;box-shadow:0 8px 24px -6px rgba(15,23,42,.09)!important}
+				body.ssb-vnc-pro-ui #customer_details > div,
+				body.ssb-vnc-pro-ui #customer_details .col-1,
+				body.ssb-vnc-pro-ui #customer_details .col-2,
+				body.ssb-vnc-pro-ui #customer_details .clear,
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields,
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields,
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important;width:100%!important;float:none!important}
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields{padding-bottom:6px!important}
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields,
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields{margin-top:22px!important;padding-top:20px!important;border-top:1px solid #e2e8f0!important}
-				body.ssb-vnc-pro-ui #customer_details h3,
-				body.ssb-vnc-pro-ui #order_review_heading{font-size:17px!important;font-weight:700!important;color:#0f172a!important;text-transform:none!important;letter-spacing:-.01em!important;margin:0 0 18px!important;padding:0 0 12px!important;border-bottom:1px solid #f1f5f9!important}
-				/* Clean 2-Column Field Grid */
-				body.ssb-vnc-pro-ui .woocommerce-billing-fields__field-wrapper,
-				body.ssb-vnc-pro-ui .woocommerce-shipping-fields__field-wrapper{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;row-gap:14px}
-				body.ssb-vnc-pro-ui .woocommerce-billing-fields__field-wrapper .form-row,
-				body.ssb-vnc-pro-ui .woocommerce-shipping-fields__field-wrapper .form-row{float:none!important;width:100%!important;margin:0!important;padding:0!important;clear:none!important}
-				body.ssb-vnc-pro-ui .woocommerce-billing-fields__field-wrapper .form-row-wide,
-				body.ssb-vnc-pro-ui .woocommerce-shipping-fields__field-wrapper .form-row-wide{grid-column:1 / -1!important}
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label{display:block;font-size:13px!important;font-weight:600!important;color:#334155!important;margin:0 0 6px!important;line-height:1.35}
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label .required{color:#dc2626;text-decoration:none;margin-left:2px}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:empty,
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields:empty{display:none!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:not(:empty),
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields:not(:empty){margin-top:20px!important;padding-top:18px!important;border-top:1.5px dashed #cbd5e1!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields h3{display:none!important}
+				/* Section Header Band với số thứ tự 1 & 2 rõ nét */
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3,
+				body.ssb-vnc-pro-ui #order_review_heading{display:flex!important;align-items:center!important;gap:11px!important;font-size:16.5px!important;font-weight:800!important;color:#0f172a!important;text-transform:none!important;letter-spacing:-.01em!important;background:#f8fafc!important;margin:-28px -28px 22px!important;padding:17px 28px!important;border-bottom:1.5px solid #e2e8f0!important;border-radius:10px 10px 0 0!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3::before,
+				body.ssb-vnc-pro-ui #order_review_heading::before{content:"1";width:27px;height:27px;border-radius:8px;background:var(--ssb-vnc-primary);color:#fff;font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,119,158,.28)}
+				body.ssb-vnc-pro-ui #order_review_heading::before{content:"2"}
+				/* Input & Label sắc nét, tương phản cao */
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label{display:block;font-size:13.5px!important;font-weight:600!important;color:#1e293b!important;margin:0 0 6px!important;line-height:1.35}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label .required{color:#dc2626;text-decoration:none;margin-left:2px;font-weight:700}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label .optional{font-weight:400;color:#64748b;font-size:12px}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea,
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{width:100%!important;height:44px;min-height:44px;padding:0 13px;border:1px solid #cbd5e1!important;border-radius:8px!important;background-color:#fff!important;color:#0f172a!important;font-size:14px!important;box-shadow:none!important;margin:0!important;transition:border-color .16s ease,box-shadow .16s ease}
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{padding-right:34px!important}
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea{height:auto;min-height:88px;padding:11px 13px;line-height:1.5;resize:vertical}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{width:100%!important;height:44px;min-height:44px;padding:0 13px;border:1.5px solid #cbd5e1!important;border-radius:8px!important;background-color:#f8fafc!important;color:#0f172a!important;font-size:14px!important;box-shadow:none!important;margin:0!important;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{padding-right:36px!important}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea{height:auto;min-height:86px;padding:11px 13px;line-height:1.5;resize:vertical}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text:hover,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea:hover,
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select:hover{border-color:#94a3b8!important}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select:hover{border-color:#94a3b8!important;background-color:#fff!important}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text:focus,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea:focus,
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select:focus{border-color:var(--ssb-vnc-primary)!important;outline:none!important;box-shadow:0 0 0 3px rgba(0,119,158,.14)!important}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select:focus{border-color:var(--ssb-vnc-primary)!important;background-color:#fff!important;outline:none!important;box-shadow:0 0 0 3px rgba(0,119,158,.16)!important}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row.woocommerce-invalid input.input-text,
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row.woocommerce-invalid select{border-color:#dc2626!important;box-shadow:0 0 0 3px rgba(220,38,38,.1)!important}
-				/* Select2 pixel-match */
-				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single{height:44px!important;border:1px solid #cbd5e1!important;border-radius:8px!important;background:#fff!important;display:flex;align-items:center}
-				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:42px!important;padding-left:13px!important;padding-right:32px!important;color:#0f172a!important;font-size:14px!important}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row.woocommerce-invalid select,
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row.woocommerce-invalid .select2-selection--single{border-color:#dc2626!important;background-color:#fef2f2!important;box-shadow:0 0 0 3px rgba(220,38,38,.12)!important}
+				/* Select2 / SelectWoo đồng bộ sắc nét (tìm nhanh 100+ Phường/Xã không dấu) */
+				body.ssb-vnc-pro-ui .select2-container{width:100%!important}
+				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single{height:44px!important;border:1.5px solid #cbd5e1!important;border-radius:8px!important;background:#f8fafc!important;display:flex;align-items:center;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
+				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single:hover{border-color:#94a3b8!important;background:#fff!important}
+				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:42px!important;padding-left:13px!important;padding-right:34px!important;color:#0f172a!important;font-size:14px!important;font-weight:500}
 				body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__arrow{height:42px!important;right:8px!important}
-				body.ssb-vnc-pro-ui .select2-container--open .select2-selection--single{border-color:var(--ssb-vnc-primary)!important;box-shadow:0 0 0 3px rgba(0,119,158,.14)!important}
+				body.ssb-vnc-pro-ui .select2-container--open .select2-selection--single{border-color:var(--ssb-vnc-primary)!important;background:#fff!important;box-shadow:0 0 0 3px rgba(0,119,158,.16)!important}
+				.select2-dropdown{border:1.5px solid #cbd5e1!important;border-radius:9px!important;box-shadow:0 12px 28px -6px rgba(15,23,42,.18)!important;overflow:hidden}
+				.select2-search--dropdown .select2-search__field{border:1.5px solid #cbd5e1!important;border-radius:7px!important;padding:7px 10px!important;font-size:13.5px!important}
+				.select2-results__option--highlighted[aria-selected]{background:var(--ssb-vnc-primary)!important;color:#fff!important}
 				/* Ship to different address checkbox */
-				body.ssb-vnc-pro-ui #ship-to-different-address{margin:0 0 14px!important;padding:0!important;border:0!important}
-				body.ssb-vnc-pro-ui #ship-to-different-address label{display:inline-flex;align-items:center;gap:9px;font-size:14px!important;font-weight:600!important;color:#0f172a!important;cursor:pointer;margin:0!important}
-				body.ssb-vnc-pro-ui #ship-to-different-address input[type="checkbox"]{width:17px;height:17px;accent-color:var(--ssb-vnc-primary);margin:0}
+				body.ssb-vnc-pro-ui #ship-to-different-address{margin:0 0 14px!important;padding:0!important;border:0!important;background:transparent!important}
+				body.ssb-vnc-pro-ui #ship-to-different-address::before{display:none!important}
+				body.ssb-vnc-pro-ui #ship-to-different-address label{display:inline-flex;align-items:center;gap:9px;font-size:14px!important;font-weight:700!important;color:#0f172a!important;cursor:pointer;margin:0!important}
+				body.ssb-vnc-pro-ui #ship-to-different-address input[type="checkbox"]{width:18px;height:18px;accent-color:var(--ssb-vnc-primary);margin:0}
 				/* Right Sidebar: Sticky Order Summary Card */
 				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
-				body.ssb-vnc-pro-ui .checkout-sidebar.has-border{border:1px solid #e2e8f0!important;border-radius:12px!important;background:#fff!important;padding:26px!important;box-shadow:0 8px 26px -8px rgba(15,23,42,.08)!important;position:sticky;top:24px}
+				body.ssb-vnc-pro-ui .checkout-sidebar.has-border{border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;background:#fff!important;padding:28px 26px 26px!important;box-shadow:0 10px 28px -8px rgba(15,23,42,.1)!important;position:sticky;top:24px}
+				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
+				body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-28px -26px 20px!important;padding:17px 26px!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table{border:0!important;margin:0 0 18px!important;width:100%!important;border-collapse:collapse!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th{font-size:12px!important;font-weight:700!important;color:#64748b!important;letter-spacing:.03em;padding:0 0 10px!important;border-bottom:1px solid #e2e8f0!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th{font-size:11.5px!important;font-weight:700!important;color:#475569!important;text-transform:uppercase;letter-spacing:.04em;padding:0 0 10px!important;border-bottom:1.5px solid #e2e8f0!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th.product-total,
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table td.product-total,
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{text-align:right!important;font-variant-numeric:tabular-nums!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td{padding:12px 0!important;border-bottom:1px solid #f1f5f9!important;vertical-align:top;font-size:13.5px!important;color:#1e293b!important;line-height:1.45}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name{padding-right:14px!important;font-weight:500}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name .product-quantity{font-weight:700;color:#475569}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name dl.variation{margin:4px 0 0!important;font-size:12px!important;color:#64748b!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-weight:600;color:#0f172a}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td{padding:14px 0!important;border-bottom:1px solid #e2e8f0!important;vertical-align:top;font-size:13.5px!important;color:#1e293b!important;line-height:1.45}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name{padding-right:12px!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name dl.variation{margin:4px 0 0 57px!important;font-size:12px!important;color:#64748b!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name .ssb-vnc-item-controls{margin-left:57px}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-size:14px!important;font-weight:700!important;color:#0f172a!important;white-space:nowrap}
+				/* Summary & Highlighted Total Box */
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot th,
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{padding:11px 0!important;border-bottom:1px solid #f1f5f9!important;font-size:13.5px!important;color:#334155!important;background:transparent!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{padding:12px 0!important;border-bottom:1px solid #e2e8f0!important;font-size:13.5px!important;color:#334155!important;background:transparent!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.cart-subtotal td .amount{font-weight:700;color:#0f172a}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total th,
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{padding:15px 0 4px!important;border-bottom:0!important;font-size:16px!important;font-weight:700!important;color:#0f172a!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:19px!important;font-weight:800!important;color:var(--ssb-vnc-accent)!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{padding:15px 12px!important;border-bottom:0!important;background:#fff7ed!important;border-top:2px solid #fdba74!important;font-size:16px!important;font-weight:800!important;color:#0f172a!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total th{border-radius:10px 0 0 10px}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{border-radius:0 10px 10px 0}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:21px!important;font-weight:800!important;color:var(--ssb-vnc-accent)!important;white-space:nowrap}
 				/* Payment Methods Radio Cards */
 				body.ssb-vnc-pro-ui #payment{background:transparent!important;border:0!important;margin-top:8px}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods{list-style:none!important;margin:0 0 18px!important;padding:16px 0 0!important;border-top:1px solid #e2e8f0!important;display:flex;flex-direction:column;gap:10px}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method{background:#f8fafc;border:1px solid #e2e8f0;border-radius:9px;padding:12px 14px;margin:0!important;transition:border-color .16s ease,background-color .16s ease}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method:has(input:checked){background:#fff;border-color:var(--ssb-vnc-primary);box-shadow:0 0 0 1px var(--ssb-vnc-primary)}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > label{display:inline-flex!important;align-items:center;gap:8px;font-size:13.5px!important;font-weight:600!important;color:#0f172a!important;cursor:pointer;margin:0!important}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > input[type="radio"]{accent-color:var(--ssb-vnc-primary);width:16px;height:16px;margin:0 6px 0 0;vertical-align:middle}
-				body.ssb-vnc-pro-ui #payment div.payment_box{background:#f1f5f9!important;color:#334155!important;border-radius:7px!important;padding:10px 13px!important;margin:10px 0 0!important;font-size:12.5px!important;line-height:1.55!important;box-shadow:none!important}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods{list-style:none!important;margin:0 0 18px!important;padding:16px 0 0!important;border-top:1.5px solid #e2e8f0!important;display:flex;flex-direction:column;gap:10px}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:13px 15px;margin:0!important;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method:has(input:checked){background:#f0f9ff;border-color:var(--ssb-vnc-primary);box-shadow:0 0 0 1.5px var(--ssb-vnc-primary)}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > label{display:inline-flex!important;align-items:center;gap:8px;font-size:13.5px!important;font-weight:700!important;color:#0f172a!important;cursor:pointer;margin:0!important}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > input[type="radio"]{accent-color:var(--ssb-vnc-primary);width:17px;height:17px;margin:0 6px 0 0;vertical-align:middle}
+				body.ssb-vnc-pro-ui #payment div.payment_box{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;border-radius:8px!important;padding:10px 13px!important;margin:10px 0 0!important;font-size:12.5px!important;line-height:1.55!important;box-shadow:none!important}
 				body.ssb-vnc-pro-ui #payment div.payment_box::before{display:none!important}
 				body.ssb-vnc-pro-ui #payment .place-order{padding:0!important;margin:0!important}
 				body.ssb-vnc-pro-ui .woocommerce-privacy-policy-text{font-size:12px!important;color:#64748b!important;line-height:1.5;margin-bottom:14px!important}
 				/* Focal Primary Place Order Button */
-				body.ssb-vnc-pro-ui #place_order{width:100%!important;min-height:50px!important;padding:13px 22px!important;border:0!important;border-radius:10px!important;background:var(--ssb-vnc-accent)!important;color:#fff!important;font-size:15px!important;font-weight:700!important;letter-spacing:.02em!important;cursor:pointer;box-shadow:0 6px 18px -4px rgba(217,56,30,.38)!important;transition:transform .16s cubic-bezier(.16,1,.3,1),filter .16s ease!important}
-				body.ssb-vnc-pro-ui #place_order:hover{filter:brightness(.94);transform:translateY(-1px)}
+				body.ssb-vnc-pro-ui #place_order{width:100%!important;min-height:52px!important;padding:14px 22px!important;border:0!important;border-radius:10px!important;background:var(--ssb-vnc-accent)!important;color:#fff!important;font-size:15.5px!important;font-weight:800!important;letter-spacing:.03em!important;text-transform:uppercase!important;cursor:pointer;box-shadow:0 8px 20px -4px rgba(217,56,30,.42)!important;transition:transform .16s cubic-bezier(.16,1,.3,1),filter .16s ease!important}
+				body.ssb-vnc-pro-ui #place_order:hover{filter:brightness(.93);transform:translateY(-1px)}
 				body.ssb-vnc-pro-ui #place_order:active{transform:translateY(0)}
 				/* Quiet Trust Strip */
-				body.ssb-vnc-pro-ui .ssb-vnc-trust-strip{margin-top:16px;padding-top:14px;border-top:1px solid #f1f5f9;display:flex;flex-direction:column;gap:8px}
-				body.ssb-vnc-pro-ui .ssb-vnc-trust-item{display:flex;align-items:center;gap:8px;font-size:12.5px;color:#475569;line-height:1.4}
+				body.ssb-vnc-pro-ui .ssb-vnc-trust-strip{margin-top:16px;padding:14px 14px 2px;border-top:1.5px solid #e2e8f0;display:flex;flex-direction:column;gap:8px}
+				body.ssb-vnc-pro-ui .ssb-vnc-trust-item{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:#334155;line-height:1.4}
 				body.ssb-vnc-pro-ui .ssb-vnc-trust-item svg{color:var(--ssb-vnc-primary);flex-shrink:0}
 				/* Mobile & Tablet Responsive */
 				@media (max-width:849px){
@@ -4538,37 +4715,42 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					body.ssb-vnc-pro-ui #customer_details,
 					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
 					body.ssb-vnc-pro-ui .checkout-sidebar.has-border{padding:20px 18px!important;position:static}
+					body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3,
+					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
+					body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-20px -18px 18px!important;padding:14px 18px!important}
 					body.ssb-vnc-pro-ui .large-5.col{margin-top:18px}
 				}
 				@media (max-width:600px){
-					body.ssb-vnc-pro-ui .woocommerce-billing-fields__field-wrapper,
-					body.ssb-vnc-pro-ui .woocommerce-shipping-fields__field-wrapper{grid-template-columns:1fr}
 					body.ssb-vnc-pro-ui .ssb-vnc-step.is-upcoming .ssb-vnc-step-label{display:none}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name dl.variation,
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name .ssb-vnc-item-controls{margin-left:0}
 				}
 				<?php endif; ?>
 			</style>
 			<script id="ssb-vn-checkout-js" data-no-optimize="1" data-cfasync="false">
 			(function(){
 				var cfg = <?php echo wp_json_encode( $cfg, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE ); ?>;
-				var CACHE_KEY = 'ssb_vn_geo_v1';
+				var CACHE_KEY = 'ssb_vn_geo_2cap_v1';
 				var CACHE_TTL = 30 * 24 * 60 * 60 * 1000;
 				var geoData = null;
 				var updateTimer = null;
+				var cartQtyTimers = {};
 				var groupTrack = {
 					billing:  { state: '__init__', city: '__init__' },
 					shipping: { state: '__init__', city: '__init__' }
 				};
 
-				// Dự phòng gọn nhẹ cho 5 thành phố lớn nếu cả server lẫn trình duyệt bị chặn mạng ngoài
+				// Dự phòng 2 cấp siêu gọn cho 6 thành phố trực thuộc TW nếu cả máy chủ lẫn mạng ngoài bị chặn
 				var FALLBACK_GEO = {
-					HOCHIMINH: {'Quận 1':[],'Quận 3':[],'Quận 4':[],'Quận 5':[],'Quận 6':[],'Quận 7':[],'Quận 8':[],'Quận 10':[],'Quận 11':[],'Quận 12':[],'Quận Bình Tân':[],'Quận Bình Thạnh':[],'Quận Gò Vấp':[],'Quận Phú Nhuận':[],'Quận Tân Bình':[],'Quận Tân Phú':[],'Thành phố Thủ Đức':[],'Huyện Bình Chánh':[],'Huyện Cần Giờ':[],'Huyện Củ Chi':[],'Huyện Hóc Môn':[],'Huyện Nhà Bè':[]},
-					HANOI: {'Quận Ba Đình':[],'Quận Bắc Từ Liêm':[],'Quận Cầu Giấy':[],'Quận Đống Đa':[],'Quận Hà Đông':[],'Quận Hai Bà Trưng':[],'Quận Hoàn Kiếm':[],'Quận Hoàng Mai':[],'Quận Long Biên':[],'Quận Nam Từ Liêm':[],'Quận Tây Hồ':[],'Quận Thanh Xuân':[],'Thị xã Sơn Tây':[],'Huyện Đông Anh':[],'Huyện Gia Lâm':[],'Huyện Hoài Đức':[],'Huyện Thanh Trì':[]},
-					DANANG: {'Quận Cẩm Lệ':[],'Quận Hải Châu':[],'Quận Liên Chiểu':[],'Quận Ngũ Hành Sơn':[],'Quận Sơn Trà':[],'Quận Thanh Khê':[],'Huyện Hòa Vang':[]},
-					HAIPHONG: {'Quận Đồ Sơn':[],'Quận Dương Kinh':[],'Quận Hải An':[],'Quận Hồng Bàng':[],'Quận Kiến An':[],'Quận Lê Chân':[],'Quận Ngô Quyền':[],'Huyện Thủy Nguyên':[]},
-					CANTHO: {'Quận Bình Thủy':[],'Quận Cái Răng':[],'Quận Ninh Kiều':[],'Quận Ô Môn':[],'Quận Thốt Nốt':[]}
+					HOCHIMINH: ['Phường Sài Gòn','Phường Tân Định','Phường Bến Thành','Phường Cầu Ông Lãnh','Phường Bàn Cờ','Phường Xuân Hòa','Phường Nhiêu Lộc','Phường Chợ Quán','Phường An Đông','Phường Chợ Lớn','Phường Phú Mỹ Hưng','Phường Tân Thuận','Phường Bình Thạnh','Phường Gia Định','Phường Gò Vấp','Phường Hạnh Thông','Phường An Nhơn','Phường Phú Nhuận','Phường Tân Bình','Phường Bảy Hiền','Phường Tân Sơn Hòa','Phường Tân Phú','Phường Phú Thọ Hòa','Phường Bình Tân','Phường Thủ Đức','Phường Hiệp Bình','Phường Linh Xuân','Phường Tăng Nhơn Phú'],
+					HANOI: ['Phường Hoàn Kiếm','Phường Cửa Nam','Phường Ba Đình','Phường Ngọc Hà','Phường Giảng Võ','Phường Hai Bà Trưng','Phường Bạch Mai','Phường Đống Đa','Phường Kim Liên','Phường Văn Miếu - Quốc Tử Giám','Phường Cầu Giấy','Phường Nghĩa Đô','Phường Yên Hòa','Phường Thanh Xuân','Phường Khương Đình','Phường Tây Hồ','Phường Long Biên','Phường Bồ Đề','Phường Hà Đông','Phường Dương Nội','Phường Hoàng Mai','Phường Định Công','Phường Từ Liêm','Phường Mỹ Đình'],
+					DANANG: ['Phường Hải Châu','Phường Hòa Cường','Phường Thanh Khê','Phường An Khê','Phường Sơn Trà','Phường An Hải','Phường Ngũ Hành Sơn','Phường Liên Chiểu','Phường Hòa Khánh','Phường Cẩm Lệ','Phường Hòa Xuân','Phường Hội An','Phường Tam Kỳ'],
+					HAIPHONG: ['Phường Hồng Bàng','Phường Ngô Quyền','Phường Lê Chân','Phường Hải An','Phường Kiến An','Phường Đồ Sơn','Phường Dương Kinh','Phường Thủy Nguyên','Phường Hải Dương'],
+					CANTHO: ['Phường Ninh Kiều','Phường Cái Khế','Phường Tân An','Phường An Bình','Phường Bình Thủy','Phường Long Tuyền','Phường Cái Răng','Phường Ô Môn','Phường Thốt Nốt'],
+					HUE: ['Phường Phú Xuân','Phường Thuận Hóa','Phường An Cựu','Phường Thủy Xuân','Phường Hương An','Phường Kim Long','Phường Vỹ Dạ','Phường Hương Thủy','Phường Hương Trà']
 				};
 
-				function normProv(str){
+				function stripAccents(str){
 					return String(str || '').toLowerCase()
 						.replace(/[àáạảãâầấậẩẫăằắặẳẵ]/g,'a')
 						.replace(/[èéẹẻẽêềếệểễ]/g,'e')
@@ -4576,34 +4758,30 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						.replace(/[òóọỏõôồốộổỗơờớợởỡ]/g,'o')
 						.replace(/[ùúụủũưừứựửữ]/g,'u')
 						.replace(/[ỳýỵỷỹ]/g,'y')
-						.replace(/đ/g,'d')
+						.replace(/đ/g,'d');
+				}
+
+				function normProv(str){
+					return stripAccents(str)
 						.replace(/^(thanh pho|tp\.?|tinh)\s+/,'')
 						.replace(/[^a-z0-9]+/g,'')
 						.toUpperCase();
 				}
 
-				function compactOpenApi(arr){
+				function compactOpenApiV2(arr){
 					var out = {};
 					if(!Array.isArray(arr)) return out;
 					for(var i = 0; i < arr.length; i++){
 						var p = arr[i];
-						if(!p || !p.name || !Array.isArray(p.districts)) continue;
+						if(!p || !p.name || !Array.isArray(p.wards)) continue;
 						var key = normProv(p.name);
 						if(key === 'TPHOCHIMINH' || key === 'HCM') key = 'HOCHIMINH';
-						if(key === 'HUE') key = 'THUATHIENHUE';
-						var dMap = {};
-						for(var j = 0; j < p.districts.length; j++){
-							var d = p.districts[j];
-							if(!d || !d.name) continue;
-							var wArr = [];
-							if(Array.isArray(d.wards)){
-								for(var k = 0; k < d.wards.length; k++){
-									if(d.wards[k] && d.wards[k].name) wArr.push(d.wards[k].name);
-								}
-							}
-							dMap[d.name] = wArr;
+						if(key === 'THUATHIENHUE') key = 'HUE';
+						var wArr = [];
+						for(var k = 0; k < p.wards.length; k++){
+							if(p.wards[k] && p.wards[k].name) wArr.push(p.wards[k].name);
 						}
-						out[key] = dMap;
+						if(wArr.length) out[key] = wArr;
 					}
 					return out;
 				}
@@ -4613,8 +4791,11 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						var raw = window.localStorage && localStorage.getItem(CACHE_KEY);
 						if(!raw) return null;
 						var parsed = JSON.parse(raw);
-						if(parsed && parsed.d && parsed.exp && parsed.exp > Date.now() && Object.keys(parsed.d).length >= 60){
-							return parsed.d;
+						if(parsed && parsed.d && parsed.exp && parsed.exp > Date.now() && Object.keys(parsed.d).length >= 30){
+							var firstKey = Object.keys(parsed.d)[0];
+							if(Array.isArray(parsed.d[firstKey])){
+								return parsed.d;
+							}
 						}
 					}catch(e){}
 					return null;
@@ -4622,7 +4803,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 
 				function writeLocalCache(d){
 					try{
-						if(window.localStorage && d && Object.keys(d).length >= 60){
+						if(window.localStorage && d && Object.keys(d).length >= 30){
 							localStorage.setItem(CACHE_KEY, JSON.stringify({ exp: Date.now() + CACHE_TTL, d: d }));
 						}
 					}catch(e){}
@@ -4638,11 +4819,11 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					}
 
 					var tryDirectOpenApi = function(){
-						fetch('https://provinces.open-api.vn/api/?depth=3')
+						fetch('https://provinces.open-api.vn/api/v2/?depth=2')
 							.then(function(r){ return r.ok ? r.json() : null; })
 							.then(function(arr){
-								var comp = compactOpenApi(arr);
-								if(Object.keys(comp).length >= 60){
+								var comp = compactOpenApiV2(arr);
+								if(Object.keys(comp).length >= 30){
 									geoData = comp;
 									writeLocalCache(geoData);
 									cb(geoData);
@@ -4661,7 +4842,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						fetch(cfg.restUrl, { credentials: 'same-origin' })
 							.then(function(r){ return r.ok ? r.json() : null; })
 							.then(function(j){
-								if(j && j.d && Object.keys(j.d).length >= 60){
+								if(j && j.d && Object.keys(j.d).length >= 30){
 									geoData = j.d;
 									writeLocalCache(geoData);
 									cb(geoData);
@@ -4676,7 +4857,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						fetch(cfg.staticUrl)
 							.then(function(r){ return r.ok ? r.json() : null; })
 							.then(function(j){
-								if(j && j.d && Object.keys(j.d).length >= 60){
+								if(j && j.d && Object.keys(j.d).length >= 30){
 									geoData = j.d;
 									writeLocalCache(geoData);
 									cb(geoData);
@@ -4696,6 +4877,45 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					updateTimer = setTimeout(function(){
 						window.jQuery(document.body).trigger('update_checkout');
 					}, 120);
+				}
+
+				// Bộ lọc tìm kiếm Select2/SelectWoo không cần gõ dấu tiếng Việt (rất tiện cho 100+ Phường/Xã)
+				function vnSelectMatcher(params, data){
+					if(!params || !params.term || !String(params.term).trim()){
+						return data;
+					}
+					if(typeof data.text === 'undefined'){
+						return null;
+					}
+					var term = stripAccents(params.term).trim();
+					var text = stripAccents(data.text);
+					if(text.indexOf(term) > -1){
+						return data;
+					}
+					return null;
+				}
+
+				function enhanceSearchableSelect(sel, placeholder){
+					if(!sel || typeof window.jQuery === 'undefined') return;
+					var $ = window.jQuery;
+					var $el = $(sel);
+					var fn = $.fn.selectWoo ? 'selectWoo' : ($.fn.select2 ? 'select2' : null);
+					if(!fn) return;
+					if($el.hasClass('select2-hidden-accessible')){
+						$el.trigger('change.select2');
+						return;
+					}
+					try{
+						$el[fn]({
+							width: '100%',
+							placeholder: placeholder,
+							matcher: vnSelectMatcher,
+							language: {
+								noResults: function(){ return 'Không tìm thấy địa chỉ phù hợp'; },
+								searching: function(){ return 'Đang tìm...'; }
+							}
+						});
+					}catch(e){}
 				}
 
 				function ensureSelectEl(el, placeholder){
@@ -4748,10 +4968,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						if(prevVal && cfg.provinces[prevVal]){
 							stateEl.value = prevVal;
 						}
-						if(typeof window.jQuery !== 'undefined' && window.jQuery(stateEl).hasClass('select2-hidden-accessible')){
-							window.jQuery(stateEl).trigger('change.select2');
-						}
 					}
+					enhanceSearchableSelect(stateEl, 'Chọn Tỉnh / Thành phố');
 					return stateEl;
 				}
 
@@ -4779,26 +4997,15 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					sel.appendChild(frag);
 					sel.value = matched;
 					sel.classList.add('ssb-vnc-select');
-					if(typeof window.jQuery !== 'undefined' && window.jQuery(sel).hasClass('select2-hidden-accessible')){
-						window.jQuery(sel).trigger('change.select2');
-					}
+					enhanceSearchableSelect(sel, placeholder);
 				}
 
-				function refreshWards(prefix, provCode, distName, keepWard){
-					if(!cfg.enableWard) return;
-					var wardEl = ensureSelectEl(document.getElementById(prefix + '_address_2'), 'Chọn Xã / Phường / Thị trấn');
+				function refreshWards(prefix, provCode, keepWard){
+					var wardEl = ensureSelectEl(document.getElementById(prefix + '_city'), 'Chọn Phường / Xã / Đặc khu');
 					if(!wardEl) return;
-					var wards = (geoData && geoData[provCode] && geoData[provCode][distName]) ? geoData[provCode][distName] : [];
-					populateSelect(wardEl, 'Chọn Xã / Phường / Thị trấn', wards, keepWard || '');
-				}
-
-				function refreshDistricts(prefix, provCode, keepCity, keepWard){
-					var cityEl = ensureSelectEl(document.getElementById(prefix + '_city'), 'Chọn Quận / Huyện');
-					if(!cityEl) return;
-					var distObj = (geoData && geoData[provCode]) ? geoData[provCode] : null;
-					var districts = distObj ? Object.keys(distObj) : [];
-					populateSelect(cityEl, 'Chọn Quận / Huyện', districts, keepCity || '');
-					refreshWards(prefix, provCode, cityEl.value, keepWard || '');
+					var wards = (geoData && Array.isArray(geoData[provCode])) ? geoData[provCode] : [];
+					var ph = wards.length ? 'Chọn Phường / Xã (' + wards.length + ')' : 'Chọn Phường / Xã / Đặc khu';
+					populateSelect(wardEl, ph, wards, keepWard || '');
 				}
 
 				function handleStateChange(prefix, isInit){
@@ -4809,26 +5016,23 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					if(!isInit && provCode === tracker.state) return;
 					tracker.state = provCode;
 					tracker.city  = '__reset__';
-					var keepCity = isInit ? ((document.getElementById(prefix + '_city') && document.getElementById(prefix + '_city').value) || (cfg.saved && cfg.saved[prefix + '_city']) || '') : '';
-					var keepWard = isInit ? ((document.getElementById(prefix + '_address_2') && document.getElementById(prefix + '_address_2').value) || (cfg.saved && cfg.saved[prefix + '_address_2']) || '') : '';
-					refreshDistricts(prefix, provCode, keepCity, keepWard);
-					var cityEl = document.getElementById(prefix + '_city');
-					tracker.city = cityEl ? (cityEl.value || '') : '';
+					var keepWard = isInit ? ((document.getElementById(prefix + '_city') && document.getElementById(prefix + '_city').value) || (cfg.saved && cfg.saved[prefix + '_city']) || '') : '';
+					refreshWards(prefix, provCode, keepWard);
+					var wardEl = document.getElementById(prefix + '_city');
+					tracker.city = wardEl ? (wardEl.value || '') : '';
 					if(!isInit){
 						triggerWooCheckoutUpdate();
 					}
 				}
 
-				function handleCityChange(prefix){
-					var stateEl = document.getElementById(prefix + '_state');
-					var cityEl  = document.getElementById(prefix + '_city');
-					if(!stateEl || !cityEl) return;
-					var distVal = cityEl.value || '';
+				function handleWardChange(prefix){
+					var wardEl = document.getElementById(prefix + '_city');
+					if(!wardEl) return;
+					var wardVal = wardEl.value || '';
 					var tracker = groupTrack[prefix];
-					if(distVal === tracker.city) return;
-					tracker.city = distVal;
-					refreshWards(prefix, stateEl.value || '', distVal, '');
-					if(cfg.distShipping){
+					if(wardVal === tracker.city) return;
+					tracker.city = wardVal;
+					if(cfg.wardShipping){
 						triggerWooCheckoutUpdate();
 					}
 				}
@@ -4836,10 +5040,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				function syncAllGroups(isInit){
 					['billing', 'shipping'].forEach(function(prefix){
 						ensureStateOptions(prefix);
-						ensureSelectEl(document.getElementById(prefix + '_city'), 'Chọn Quận / Huyện');
-						if(cfg.enableWard){
-							ensureSelectEl(document.getElementById(prefix + '_address_2'), 'Chọn Xã / Phường / Thị trấn');
-						}
+						var cityEl = ensureSelectEl(document.getElementById(prefix + '_city'), 'Chọn Phường / Xã / Đặc khu');
+						enhanceSearchableSelect(cityEl, 'Chọn Phường / Xã / Đặc khu');
 						var stateEl = document.getElementById(prefix + '_state');
 						if(stateEl && stateEl.value){
 							handleStateChange(prefix, isInit);
@@ -4847,13 +5049,103 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					});
 				}
 
-				// Ủy quyền sự kiện trên document để không bao giờ mất listener khi country-select.js / address-i18n.js vẽ lại DOM
+				// ===== CHỈNH SỐ LƯỢNG (+/-) & XÓA SẢN PHẨM NGAY TẠI TRANG THANH TOÁN =====
+				function sendCheckoutCartUpdate(cartKey, mode, qty, rowEl){
+					if(!cfg.cartEdit || !cfg.ajaxUrl || !cartKey) return;
+					if(rowEl) rowEl.classList.add('is-updating');
+					var body = new URLSearchParams();
+					body.append('action', 'ssb_vnc_update_cart_item');
+					body.append('nonce', cfg.cartNonce || '');
+					body.append('cart_key', cartKey);
+					body.append('mode', mode);
+					body.append('qty', String(qty));
+
+					fetch(cfg.ajaxUrl, {
+						method: 'POST',
+						credentials: 'same-origin',
+						headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' },
+						body: body.toString()
+					})
+						.then(function(r){ return r.ok ? r.json() : null; })
+						.then(function(res){
+							if(res && res.success && res.data && res.data.is_empty){
+								window.location.reload();
+								return;
+							}
+							if(typeof window.jQuery !== 'undefined'){
+								window.jQuery(document.body).trigger('update_checkout');
+								window.jQuery(document.body).trigger('wc_fragment_refresh');
+							} else {
+								window.location.reload();
+							}
+						})
+						.catch(function(){
+							if(rowEl) rowEl.classList.remove('is-updating');
+						});
+				}
+
+				function scheduleQtyUpdate(ctrlEl, nextQty){
+					var cartKey = ctrlEl.getAttribute('data-cart-key') || '';
+					var rowEl = ctrlEl.closest('tr.cart_item');
+					if(!cartKey) return;
+					clearTimeout(cartQtyTimers[cartKey]);
+					cartQtyTimers[cartKey] = setTimeout(function(){
+						sendCheckoutCartUpdate(cartKey, 'set', nextQty, rowEl);
+					}, 240);
+				}
+
+				document.addEventListener('click', function(e){
+					if(!cfg.cartEdit) return;
+					var minusBtn = e.target.closest ? e.target.closest('.ssb-vnc-qty-minus') : null;
+					var plusBtn  = e.target.closest ? e.target.closest('.ssb-vnc-qty-plus') : null;
+					var rmBtn    = e.target.closest ? e.target.closest('.ssb-vnc-remove-btn') : null;
+
+					if(minusBtn || plusBtn){
+						e.preventDefault();
+						var ctrl = (minusBtn || plusBtn).closest('.ssb-vnc-item-controls');
+						var input = ctrl ? ctrl.querySelector('.ssb-vnc-qty-input') : null;
+						if(!ctrl || !input) return;
+						var cur = parseInt(input.value, 10) || 1;
+						var max = parseInt(input.getAttribute('max') || '0', 10);
+						var next = plusBtn ? cur + 1 : cur - 1;
+						if(max > 0 && next > max) next = max;
+						if(next < 1){
+							sendCheckoutCartUpdate(ctrl.getAttribute('data-cart-key') || '', 'remove', 0, ctrl.closest('tr.cart_item'));
+							return;
+						}
+						input.value = String(next);
+						scheduleQtyUpdate(ctrl, next);
+					} else if(rmBtn){
+						e.preventDefault();
+						var ctrlRm = rmBtn.closest('.ssb-vnc-item-controls');
+						if(!ctrlRm) return;
+						sendCheckoutCartUpdate(ctrlRm.getAttribute('data-cart-key') || '', 'remove', 0, ctrlRm.closest('tr.cart_item'));
+					}
+				});
+
+				// Ủy quyền sự kiện trên document để không bao giờ mất listener khi WooCommerce vẽ lại DOM
 				document.addEventListener('change', function(e){
-					var id = e.target && e.target.id;
+					var t = e.target;
+					if(!t) return;
+					if(cfg.cartEdit && t.classList && t.classList.contains('ssb-vnc-qty-input')){
+						var ctrl = t.closest('.ssb-vnc-item-controls');
+						if(!ctrl) return;
+						var val = parseInt(t.value, 10);
+						var max = parseInt(t.getAttribute('max') || '0', 10);
+						if(isNaN(val) || val < 1){
+							sendCheckoutCartUpdate(ctrl.getAttribute('data-cart-key') || '', 'remove', 0, ctrl.closest('tr.cart_item'));
+							return;
+						}
+						if(max > 0 && val > max) val = max;
+						t.value = String(val);
+						scheduleQtyUpdate(ctrl, val);
+						return;
+					}
+					var id = t.id;
 					if(id === 'billing_state') handleStateChange('billing', false);
 					else if(id === 'shipping_state') handleStateChange('shipping', false);
-					else if(id === 'billing_city') handleCityChange('billing');
-					else if(id === 'shipping_city') handleCityChange('shipping');
+					else if(id === 'billing_city') handleWardChange('billing');
+					else if(id === 'shipping_city') handleWardChange('shipping');
 				});
 
 				function bindJQueryEvents(){
@@ -4861,10 +5153,10 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					var $ = window.jQuery;
 					$(document.body).on('select2:select', '#billing_state', function(){ handleStateChange('billing', false); });
 					$(document.body).on('select2:select', '#shipping_state', function(){ handleStateChange('shipping', false); });
-					$(document.body).on('select2:select', '#billing_city', function(){ handleCityChange('billing'); });
-					$(document.body).on('select2:select', '#shipping_city', function(){ handleCityChange('shipping'); });
+					$(document.body).on('select2:select', '#billing_city', function(){ handleWardChange('billing'); });
+					$(document.body).on('select2:select', '#shipping_city', function(){ handleWardChange('shipping'); });
 					$(document.body).on('country_to_state_changed updated_checkout', function(){
-						setTimeout(function(){ syncAllGroups(true); }, 30);
+						setTimeout(function(){ syncAllGroups(true); }, 35);
 					});
 				}
 
@@ -4925,8 +5217,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'sumstore-core-vncheckout' => array(
 					'section'    => 'vncheckout',
 					'menu_title' => 'Thanh toán Việt Nam',
-					'page_title' => 'Thanh toán Việt Nam Siêu Nhẹ — SumStore Core',
-					'subtitle'   => '63 Tỉnh/Quận/Xã cache tĩnh 0KB ngoài trang Thanh toán, tối giản form, SĐT người nhận & Phí Ship Pro.',
+					'page_title' => 'Thanh toán Việt Nam 2 Cấp Siêu Nhẹ — SumStore Core',
+					'subtitle'   => 'Địa chỉ 2 cấp mới (34 Tỉnh/TP & Phường/Xã) cache tĩnh 0KB ngoài trang Thanh toán, sửa giỏ hàng tại chỗ & Decor Pro.',
 				),
 				'sumstore-core-thankyou'   => array(
 					'section'    => 'thankyou',
@@ -5028,7 +5320,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'vncheckout' => array(
 					'vnc_enabled',
 					'vnc_merge_fullname',
-					'vnc_enable_ward',
+					'vnc_checkout_cart_edit',
 					'vnc_address_last',
 					'vnc_shipping_phone',
 					'vnc_hide_unnecessary',
@@ -5541,7 +5833,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				'sw_enabled',
 				'vnc_enabled',
 				'vnc_merge_fullname',
-				'vnc_enable_ward',
+				'vnc_checkout_cart_edit',
 				'vnc_address_last',
 				'vnc_shipping_phone',
 				'vnc_hide_unnecessary',
@@ -6063,7 +6355,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				<?php elseif ( 'vnc_geo_ok' === $msg ) : ?>
 					<?php $vnc_notice_text = (string) get_transient( 'sumstore_cb_vnc_notice' ); ?>
 					<div class="ssb-notice ssb-notice-success">
-						<span><?php echo esc_html( '' !== $vnc_notice_text ? $vnc_notice_text : 'Đã đồng bộ dữ liệu 63 Tỉnh / Quận / Xã về file cache tĩnh siêu nhẹ!' ); ?></span>
+						<span><?php echo esc_html( '' !== $vnc_notice_text ? $vnc_notice_text : 'Đã đồng bộ dữ liệu 2 cấp mới (34 Tỉnh/Thành phố & Phường/Xã) về file cache tĩnh siêu nhẹ!' ); ?></span>
 					</div>
 				<?php elseif ( 'vnc_geo_err' === $msg ) : ?>
 					<?php $vnc_notice_text = (string) get_transient( 'sumstore_cb_vnc_notice' ); ?>
@@ -6189,8 +6481,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						<div class="ssb-hub-card">
 							<div class="ssb-hub-head">
 								<div>
-									<h3>5. Thanh toán Việt Nam Siêu Nhẹ (Pro)</h3>
-									<p>63 Tỉnh/Quận/Xã cache tĩnh 0KB ngoài trang Thanh toán, gộp Họ tên, SĐT người nhận, Phí ship theo Quận/Huyện &amp; Miễn phí ship.</p>
+									<h3>5. Thanh toán Việt Nam 2 Cấp Siêu Nhẹ (Pro)</h3>
+									<p>34 Tỉnh/TP &amp; Phường/Xã (mô hình 2 cấp mới) cache tĩnh 0KB ngoài trang Thanh toán, sửa số lượng/xóa SP tại chỗ, Decor Pro &amp; Phí ship theo khu vực.</p>
 								</div>
 							</div>
 							<div class="ssb-hub-toggles">
@@ -7238,20 +7530,20 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						</div>
 						<?php elseif ( empty( $s['vnc_enabled'] ) ) : ?>
 						<div class="ssb-notice" style="margin-bottom:18px;background:#fffbeb;border-color:#fcd34d;color:#92400e;">
-							<span><strong>Lưu ý:</strong> Module Thanh toán Việt Nam hiện đang <strong>TẮT</strong>. Hãy gạt công tắc bên dưới sang <strong>BẬT</strong> rồi bấm <strong>Lưu thay đổi</strong> (hoặc bấm nút <strong>Đồng bộ &amp; Lưu cache tĩnh</strong> để tự động bật) thì 63 Tỉnh/Quận/Xã mới hiển thị trên trang <code>/checkout/</code>.</span>
+							<span><strong>Lưu ý:</strong> Module Thanh toán Việt Nam hiện đang <strong>TẮT</strong>. Hãy gạt công tắc bên dưới sang <strong>BẬT</strong> rồi bấm <strong>Lưu thay đổi</strong> (hoặc bấm nút <strong>Đồng bộ &amp; Lưu cache tĩnh 2 cấp</strong> để tự động bật) thì 34 Tỉnh/Thành phố &amp; Phường/Xã mới hiển thị trên trang <code>/checkout/</code>.</span>
 						</div>
 						<?php else : ?>
 						<div class="ssb-notice ssb-notice-success" style="margin-bottom:18px;">
-							<span><strong>Đang hoạt động:</strong> 63 Tỉnh/Thành phố, Quận/Huyện, Xã/Phường<?php echo ! empty( $s['vnc_ui_decor_enabled'] ) ? ' &amp; Giao diện Decor Checkout Pro' : ''; ?> đang được kích hoạt trên trang Thanh toán (0KB ở các trang khác).</span>
+							<span><strong>Đang hoạt động:</strong> Địa chỉ 2 cấp mới (34 Tỉnh/Thành phố &rarr; Phường/Xã/Đặc khu)<?php echo ! empty( $s['vnc_checkout_cart_edit'] ) ? ', Chỉnh số lượng/Xóa SP tại chỗ' : ''; ?><?php echo ! empty( $s['vnc_ui_decor_enabled'] ) ? ' &amp; Giao diện Decor Checkout Pro' : ''; ?> đang bật trên trang Thanh toán (0KB ở các trang khác).</span>
 						</div>
 						<?php endif; ?>
 
-						<!-- 1. Bật/Tắt & Cache tĩnh 63 Tỉnh / Quận / Xã -->
+						<!-- 1. Bật/Tắt & Cache tĩnh 2 cấp (34 Tỉnh / Thành phố & Phường / Xã) -->
 						<div class="ssb-card">
 							<div class="ssb-card-head">
 								<div>
-									<h2>1. Thanh toán Việt Nam Siêu Nhẹ (Zero-Overhead ngoài trang Thanh toán)</h2>
-									<p>0KB JS/CSS/SQL trên Trang chủ, Danh mục, Chi tiết SP. Dữ liệu 63 Tỉnh/Quận/Xã phục vụ bằng file JSON tĩnh + cache trình duyệt 30 ngày (0ms đổi cấp, không gọi <code>admin-ajax.php</code>).</p>
+									<h2>1. Thanh toán Việt Nam 2 Cấp Siêu Nhẹ (34 Tỉnh/TP &rarr; Phường/Xã)</h2>
+									<p>0KB JS/CSS/SQL trên Trang chủ, Danh mục, Chi tiết SP. Dùng chuẩn hành chính 2 cấp mới (đã bỏ Quận/Huyện), lưu file JSON tĩnh ~55KB + cache trình duyệt 30 ngày (0ms đổi cấp, gõ tìm không dấu cực nhanh).</p>
 								</div>
 								<label class="ssb-switch" style="flex-shrink:0;">
 									<input type="checkbox" name="ssb[vnc_enabled]" value="1" <?php checked( ! empty( $s['vnc_enabled'] ) ); ?>>
@@ -7261,19 +7553,19 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 							</div>
 							<div class="ssb-card-body">
 								<div class="ssb-row">
-									<div class="ssb-label">Kho dữ liệu tĩnh 63 Tỉnh / Quận / Xã</div>
+									<div class="ssb-label">Kho dữ liệu tĩnh 2 cấp (34 Tỉnh/TP &amp; Phường/Xã)</div>
 									<div>
 										<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
-											<button type="submit" form="ssb-sync-vn-geo-form" class="ssb-btn-secondary">⚡ Đồng bộ &amp; Lưu cache tĩnh 63 Tỉnh/Quận/Xã</button>
+											<button type="submit" form="ssb-sync-vn-geo-form" class="ssb-btn-secondary">⚡ Đồng bộ &amp; Lưu cache tĩnh 2 cấp (34 Tỉnh &amp; Phường/Xã)</button>
 											<?php if ( $vnc_geo['exists'] ) : ?>
 												<span style="font-size:13px;color:#047857;font-weight:600;">
-													Đã lưu file tĩnh: <?php echo (int) $vnc_geo['provinces']; ?> Tỉnh &bull; <?php echo (int) $vnc_geo['districts']; ?> Quận/Huyện &bull; <?php echo (int) $vnc_geo['wards']; ?> Xã/Phường (<?php echo esc_html( (string) $vnc_geo['size_kb'] ); ?> KB &mdash; cập nhật <?php echo esc_html( $vnc_geo['updated_at'] ); ?>)
+													Đã lưu file tĩnh 2 cấp: <?php echo (int) $vnc_geo['provinces']; ?> Tỉnh/TP &bull; <?php echo (int) $vnc_geo['wards']; ?> Phường/Xã/Đặc khu (<?php echo esc_html( (string) $vnc_geo['size_kb'] ); ?> KB &mdash; cập nhật <?php echo esc_html( $vnc_geo['updated_at'] ); ?>)
 												</span>
 											<?php else : ?>
-												<span style="font-size:13px;color:#b45309;font-weight:600;">Chưa đồng bộ file tĩnh trên máy chủ (bấm nút bên trái để tải 1 lần duy nhất, giúp LiteSpeed phục vụ trực tiếp cực nhanh).</span>
+												<span style="font-size:13px;color:#b45309;font-weight:600;">Chưa đồng bộ file tĩnh 2 cấp trên máy chủ (bấm nút bên trái để tải 1 lần duy nhất ~55KB từ API chuẩn mới, giúp LiteSpeed phục vụ trực tiếp cực nhanh).</span>
 											<?php endif; ?>
 										</div>
-										<p class="ssb-desc">File lưu tại <code>wp-content/uploads/sumstore-core/vn-geo.json</code>. Trình duyệt khách hàng chỉ tải 1 lần duy nhất khi vào trang Thanh toán và lưu cache <code>localStorage</code> suốt 30 ngày.</p>
+										<p class="ssb-desc">File lưu tại <code>wp-content/uploads/sumstore-core/vn-geo-2cap.json</code>. Trình duyệt khách hàng chỉ tải 1 lần duy nhất khi vào trang Thanh toán và lưu cache <code>localStorage</code> suốt 30 ngày.</p>
 									</div>
 								</div>
 							</div>
@@ -7283,8 +7575,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						<div class="ssb-card">
 							<div class="ssb-card-head">
 								<div>
-									<h2>2. Tối giản trường Form Thanh toán &amp; Giao hàng</h2>
-									<p>Thay thế trọn bộ tính năng tối ưu form đặt hàng cho khách Việt Nam (tương thích Flatsome &amp; WooCommerce HPOS).</p>
+									<h2>2. Tối giản Form Thanh toán 2 Cấp &amp; Sửa Giỏ Hàng Tại Chỗ</h2>
+									<p>Thứ tự tối ưu chuyển đổi: <strong>Họ và tên &rarr; Số điện thoại + Email &rarr; Tỉnh/Thành phố + Phường/Xã &rarr; Địa chỉ cụ thể</strong>.</p>
 								</div>
 							</div>
 							<div class="ssb-card-body">
@@ -7294,18 +7586,18 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 										<label class="ssb-switch">
 											<input type="checkbox" name="ssb[vnc_merge_fullname]" value="1" <?php checked( ! empty( $s['vnc_merge_fullname'] ) ); ?>>
 											<span class="ssb-slider"></span>
-											<span class="ssb-switch-text">Chuyển First Name &amp; Last Name thành 1 ô <strong>Họ và tên</strong> duy nhất (cả Billing &amp; Shipping)</span>
+											<span class="ssb-switch-text">Chuyển First Name &amp; Last Name thành 1 ô <strong>Họ và tên</strong> duy nhất, đẩy <strong>Số điện thoại</strong> lên ngay hàng sau Tên</span>
 										</label>
 									</div>
 								</div>
 
 								<div class="ssb-row">
-									<div class="ssb-label">Cấp Xã / Phường / Thị trấn</div>
+									<div class="ssb-label">Sửa số lượng &amp; Xóa SP tại trang Thanh toán</div>
 									<div>
 										<label class="ssb-switch">
-											<input type="checkbox" name="ssb[vnc_enable_ward]" value="1" <?php checked( ! empty( $s['vnc_enable_ward'] ) ); ?>>
+											<input type="checkbox" name="ssb[vnc_checkout_cart_edit]" value="1" <?php checked( ! empty( $s['vnc_checkout_cart_edit'] ) ); ?>>
 											<span class="ssb-slider"></span>
-											<span class="ssb-switch-text">Hiển thị chọn đủ 3 cấp: <strong>Tỉnh/Thành phố &rarr; Quận/Huyện &rarr; Xã/Phường/Thị trấn</strong></span>
+											<span class="ssb-switch-text">Cho phép khách <strong>tăng/giảm số lượng (&minus; / +)</strong> và <strong>Xóa sản phẩm</strong> kèm ảnh nhỏ ngay trong cột <em>Đơn hàng của bạn</em></span>
 										</label>
 									</div>
 								</div>
@@ -7316,7 +7608,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 										<label class="ssb-switch">
 											<input type="checkbox" name="ssb[vnc_address_last]" value="1" <?php checked( ! empty( $s['vnc_address_last'] ) ); ?>>
 											<span class="ssb-slider"></span>
-											<span class="ssb-switch-text">Chuyển ô <strong>Địa chỉ cụ thể (Số nhà, tên đường...)</strong> xuống cuối cùng sau Xã/Phường</span>
+											<span class="ssb-switch-text">Chuyển ô <strong>Địa chỉ cụ thể (Số nhà, tên đường...)</strong> xuống cuối cùng sau Phường/Xã</span>
 										</label>
 									</div>
 								</div>
@@ -7356,12 +7648,12 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 							</div>
 						</div>
 
-						<!-- 3. Phí vận chuyển PRO theo Tỉnh/Thành, Quận/Huyện & Miễn phí ship -->
+						<!-- 3. Phí vận chuyển PRO theo Tỉnh/Thành, Phường/Xã & Miễn phí ship -->
 						<div class="ssb-card">
 							<div class="ssb-card-head">
 								<div>
-									<h2>3. Tính Phí Vận Chuyển PRO theo Tỉnh/Thành, Quận/Huyện &amp; Giá trị đơn</h2>
-									<p>Tự động tính phí ship theo Tỉnh/Thành phố, Quận/Huyện và tự động Miễn phí ship khi đơn đạt mức quy định (không cần thêm bảng SQL).</p>
+									<h2>3. Tính Phí Vận Chuyển PRO theo Tỉnh/Thành, Phường/Xã &amp; Giá trị đơn</h2>
+									<p>Tự động tính phí ship theo Tỉnh/Thành phố, Phường/Xã (2 cấp) và tự động Miễn phí ship khi đơn đạt mức quy định (không cần thêm bảng SQL).</p>
 								</div>
 								<label class="ssb-switch">
 									<input type="checkbox" name="ssb[vnc_shipping_enabled]" value="1" <?php checked( ! empty( $s['vnc_shipping_enabled'] ) ); ?>>
@@ -7393,12 +7685,12 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 								</div>
 
 								<div class="ssb-row">
-									<div class="ssb-label">Quy tắc riêng theo Tỉnh / Quận</div>
+									<div class="ssb-label">Quy tắc riêng theo Tỉnh / Phường-Xã</div>
 									<div>
 										<textarea class="ssb-code-area" style="min-height:130px;max-width:680px;" name="ssb[vnc_shipping_rules]" spellcheck="false"><?php echo esc_textarea( (string) ( $s['vnc_shipping_rules'] ?? '' ) ); ?></textarea>
 										<p class="ssb-desc">
-											Mỗi dòng 1 quy tắc theo mẫu: <code>Tỉnh/Thành | Quận/Huyện (để trống = cả tỉnh) | Phí ship | Miễn phí từ (VNĐ, 0 = không)</code><br>
-											Ví dụ: <code>Hà Nội | | 20000 | 500000</code> hoặc <code>TP. Hồ Chí Minh | Quận 1, Quận 3, Quận 5 | 15000 | 250000</code>. Quy tắc có Quận/Huyện sẽ tự động ưu tiên cao hơn quy tắc cả tỉnh.
+											Mỗi dòng 1 quy tắc theo mẫu: <code>Tỉnh/Thành | Phường/Xã (để trống = cả tỉnh) | Phí ship | Miễn phí từ (VNĐ, 0 = không)</code><br>
+											Ví dụ: <code>Hà Nội | | 20000 | 500000</code> hoặc <code>TP. Hồ Chí Minh | Phường Sài Gòn, Phường Bến Thành, Phường Tân Định | 15000 | 250000</code>. Quy tắc có Phường/Xã sẽ tự động ưu tiên cao hơn quy tắc cả tỉnh.
 										</p>
 									</div>
 								</div>
