@@ -3,7 +3,7 @@
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
  * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Thanh toán Việt Nam 2 Cấp Siêu Nhẹ & Decor Checkout Pro (34 Tỉnh/Phường-Xã + Sửa SL/Xóa SP ngay tại Checkout + Phí Ship Pro), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.5.4
+ * Version:           1.5.5
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.5.4';
+		public const VERSION = '1.5.5';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -1890,16 +1890,33 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$hotline_tel   = preg_replace( '/[^0-9+]/', '', $hotline ) ?: $hotline;
 			?>
 			<style id="sumstore-cb-thankyou-css">
+				.ssb-ty-wrap ~ .large-7.col,
+				.ssb-ty-wrap ~ .large-5.col,
+				.ssb-ty-wrap ~ .woocommerce-thankyou-order-received,
+				.ssb-ty-wrap ~ .woocommerce-order-overview,
+				.ssb-ty-wrap ~ .woocommerce-order-details,
+				.ssb-ty-wrap ~ .woocommerce-customer-details,
+				.ssb-ty-wrap ~ .woocommerce-bacs-bank-details,
+				.ssb-ty-wrap ~ .woocommerce-notice:not(.woocommerce-error),
+				.ssb-ty-wrap ~ p:not(.ssb-ty-keep),
+				.ssb-ty-wrap ~ .row:not(.ssb-ty-keep),
 				body.ssb-custom-thankyou .woocommerce-order > .woocommerce-thankyou-order-received,
 				body.ssb-custom-thankyou .woocommerce-order > .woocommerce-order-overview,
 				body.ssb-custom-thankyou .woocommerce-order > .woocommerce-order-details,
 				body.ssb-custom-thankyou .woocommerce-order > .woocommerce-customer-details,
 				body.ssb-custom-thankyou .woocommerce-order > .woocommerce-bacs-bank-details,
 				body.ssb-custom-thankyou .woocommerce-order > p:not(.ssb-ty-keep),
-				body.ssb-custom-thankyou .woocommerce-order > .row:not(.ssb-ty-keep) {
+				body.ssb-custom-thankyou .woocommerce-order > .row:not(.ssb-ty-keep),
+				body.ssb-custom-thankyou .woocommerce-order-details,
+				body.ssb-custom-thankyou .woocommerce-customer-details,
+				body.ssb-custom-thankyou .woocommerce-thankyou-order-received,
+				body.ssb-custom-thankyou .woocommerce-order-overview,
+				body.ssb-custom-thankyou .woocommerce-bacs-bank-details,
+				body.ssb-custom-thankyou .woocommerce > .row:has(> .ssb-ty-wrap) > .large-7.col,
+				body.ssb-custom-thankyou .woocommerce > .row:has(> .ssb-ty-wrap) > .large-5.col {
 					display: none !important;
 				}
-				.ssb-ty-wrap{font-family:inherit;max-width:1120px;margin:10px auto 40px;color:#1e293b;box-sizing:border-box}
+				.ssb-ty-wrap{font-family:inherit;width:100%;flex:0 0 100%;max-width:1120px;margin:10px auto 40px;color:#1e293b;box-sizing:border-box}
 				.ssb-ty-wrap *{box-sizing:border-box}
 				.ssb-ty-hero{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:30px 26px;text-align:center;box-shadow:0 8px 30px rgba(15,23,42,.05);margin-bottom:22px;position:relative;overflow:hidden}
 				.ssb-ty-hero::before{content:"";position:absolute;top:0;left:0;right:0;height:4px;background:linear-gradient(90deg,<?php echo esc_attr( $primary ); ?>,<?php echo esc_attr( $accent ); ?>)}
@@ -4592,7 +4609,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					.woocommerce-checkout #shipping_city_field{grid-column:1 / -1!important}
 				}
 				<?php if ( $decor_enabled ) : ?>
-				/* ===== SUMSTORE CHECKOUT DECOR PRO v1.5.4 (Cân đối 2 cột Sticky + Cuộn gọn SP + Tối ưu Mobile) ===== */
+				/* ===== SUMSTORE CHECKOUT DECOR PRO v1.5.5 (Cân đối 2 cột Sticky + Cuộn gọn SP + Tối ưu Mobile) ===== */
 				body.ssb-vnc-pro-ui #main{background-color:#eef2f6}
 				body.ssb-vnc-pro-ui .woocommerce{max-width:1200px;margin:0 auto;padding:22px 0 52px}
 				/* 3-Step Checkout Stepper */
@@ -4668,9 +4685,11 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				body.ssb-vnc-pro-ui #ship-to-different-address::before{display:none!important}
 				body.ssb-vnc-pro-ui #ship-to-different-address label{display:inline-flex;align-items:center;gap:9px;font-size:14px!important;font-weight:700!important;color:#0f172a!important;cursor:pointer;margin:0!important}
 				body.ssb-vnc-pro-ui #ship-to-different-address input[type="checkbox"]{width:18px;height:18px;accent-color:var(--ssb-vnc-primary);margin:0}
-				/* Right Sidebar: Order Summary Card (gọn gàng, tinh tế) */
+				/* Right Sidebar: Order Summary Card (gọn gàng, tinh tế; triệt tiêu overflow cắt tiêu đề trên Flatsome mobile) */
 				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
 				body.ssb-vnc-pro-ui .checkout-sidebar.has-border{border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;background:#fff!important;padding:24px 24px 22px!important;box-shadow:0 10px 28px -8px rgba(15,23,42,.1)!important}
+				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border > .checkout-sidebar,
+				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border > .checkout-sidebar.sm-touch-scroll{padding:0!important;margin:0!important;border:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;max-height:none!important}
 				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
 				body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-24px -24px 16px!important;padding:15px 24px!important;width:auto!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table{border:0!important;margin:0 0 14px!important;width:100%!important;border-collapse:collapse!important}
@@ -4740,10 +4759,15 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					body.ssb-vnc-pro-ui form.woocommerce-checkout .large-5.col{position:static!important;top:auto!important}
 					body.ssb-vnc-pro-ui #customer_details,
 					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
-					body.ssb-vnc-pro-ui .checkout-sidebar.has-border{padding:18px 16px!important;border-radius:12px!important;position:static!important}
+					body.ssb-vnc-pro-ui .checkout-sidebar.has-border{padding:18px 16px!important;border-radius:12px!important;position:static!important;overflow:visible!important}
+					body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields,
+					body.ssb-vnc-pro-ui .large-5.col .checkout-sidebar,
+					body.ssb-vnc-pro-ui .large-5.col .checkout-sidebar.sm-touch-scroll{overflow:visible!important}
+					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border > .checkout-sidebar,
+					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border > .checkout-sidebar.sm-touch-scroll{padding:0!important;margin:0!important}
 					body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3,
 					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
-					body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-18px -16px 16px!important;padding:13px 16px!important;font-size:15.5px!important;width:auto!important}
+					body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-18px -16px 16px!important;padding:13px 16px!important;font-size:15.5px!important;width:auto!important;border-radius:9px 9px 0 0!important}
 					body.ssb-vnc-pro-ui .large-5.col{margin-top:16px}
 				}
 				@media (max-width:600px){
@@ -4760,14 +4784,15 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select,
 					body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single{height:46px!important;min-height:46px!important}
 					body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:44px!important}
-					/* Nút +/- và Xóa to rõ dễ bấm bằng ngón tay trên điện thoại */
-					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name:has(.ssb-vnc-item-thumb){padding-left:52px!important;min-height:62px}
+					/* Nút +/- và Xóa gọn trên 1 hàng, dễ bấm bằng ngón tay trên điện thoại */
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name:has(.ssb-vnc-item-thumb){padding-left:50px!important;min-height:60px}
 					body.ssb-vnc-pro-ui .ssb-vnc-item-thumb{width:42px!important;height:42px!important;min-width:42px;top:10px}
 					body.ssb-vnc-pro-ui .ssb-vnc-item-title{font-size:13px!important}
-					body.ssb-vnc-pro-ui .ssb-vnc-qty-box{height:34px}
-					body.ssb-vnc-pro-ui .ssb-vnc-qty-btn{width:34px!important;height:32px!important;font-size:16px!important}
-					body.ssb-vnc-pro-ui .ssb-vnc-qty-input{width:36px!important;height:32px!important;font-size:14px!important}
-					body.ssb-vnc-pro-ui .ssb-vnc-remove-btn{height:34px!important;padding:0 10px!important;font-size:12.5px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-item-controls{gap:6px}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-box{height:32px}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-btn{width:28px!important;height:30px!important;font-size:15px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-input{width:30px!important;height:30px!important;font-size:13.5px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-remove-btn{height:32px!important;padding:0 8px!important;font-size:12px!important}
 					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-size:13px!important}
 					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:18.5px!important}
 					body.ssb-vnc-pro-ui #place_order{min-height:52px!important;font-size:15.5px!important}
