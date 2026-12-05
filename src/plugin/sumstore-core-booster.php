@@ -3,7 +3,7 @@
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
  * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Thanh toán Việt Nam Siêu Nhẹ & Decor Checkout Pro (63 Tỉnh/Quận/Xã + Phí Ship Pro), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.5.1
+ * Version:           1.5.2
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.5.1';
+		public const VERSION = '1.5.2';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -4383,8 +4383,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 			$enable_ward   = ! empty( $this->get_opt( 'vnc_enable_ward', 1 ) );
 			$dist_shipping = $this->vn_shipping_has_district_rules();
 			$decor_enabled = $is_checkout_form && ! empty( $this->get_opt( 'vnc_ui_decor_enabled', 1 ) );
-			$primary_color = $this->sanitize_hex_color_fallback( (string) $this->get_opt( 'vnc_ui_primary_color', '#00779e' ), '#00779e' );
-			$accent_color  = $this->sanitize_hex_color_fallback( (string) $this->get_opt( 'vnc_ui_accent_color', '#d9381e' ), '#d9381e' );
+			$primary_color = sanitize_hex_color( (string) $this->get_opt( 'vnc_ui_primary_color', '#00779e' ) ) ?: '#00779e';
+			$accent_color  = sanitize_hex_color( (string) $this->get_opt( 'vnc_ui_accent_color', '#d9381e' ) ) ?: '#d9381e';
 
 			// Lấy giá trị địa chỉ đã lưu của khách đăng nhập (lọc sạch mã số cũ từ plugin devvn).
 			$saved = array(
@@ -5780,8 +5780,8 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				? sanitize_textarea_field( $input['vnc_shipping_rules'] )
 				: (string) $defaults['vnc_shipping_rules'];
 			$clean['vnc_paypal_rate']          = isset( $input['vnc_paypal_rate'] ) ? max( 1000, absint( $input['vnc_paypal_rate'] ) ) : 25400;
-			$clean['vnc_ui_primary_color']     = $this->sanitize_hex_color_fallback( (string) ( $input['vnc_ui_primary_color'] ?? '' ), '#00779e' );
-			$clean['vnc_ui_accent_color']      = $this->sanitize_hex_color_fallback( (string) ( $input['vnc_ui_accent_color'] ?? '' ), '#d9381e' );
+			$clean['vnc_ui_primary_color']     = sanitize_hex_color( (string) ( $input['vnc_ui_primary_color'] ?? '' ) ) ?: '#00779e';
+			$clean['vnc_ui_accent_color']      = sanitize_hex_color( (string) ( $input['vnc_ui_accent_color'] ?? '' ) ) ?: '#d9381e';
 
 			return $clean;
 		}
@@ -7253,9 +7253,10 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 									<h2>1. Thanh toán Việt Nam Siêu Nhẹ (Zero-Overhead ngoài trang Thanh toán)</h2>
 									<p>0KB JS/CSS/SQL trên Trang chủ, Danh mục, Chi tiết SP. Dữ liệu 63 Tỉnh/Quận/Xã phục vụ bằng file JSON tĩnh + cache trình duyệt 30 ngày (0ms đổi cấp, không gọi <code>admin-ajax.php</code>).</p>
 								</div>
-								<label class="ssb-switch">
+								<label class="ssb-switch" style="flex-shrink:0;">
 									<input type="checkbox" name="ssb[vnc_enabled]" value="1" <?php checked( ! empty( $s['vnc_enabled'] ) ); ?>>
 									<span class="ssb-slider"></span>
+									<span class="ssb-switch-text" style="font-weight:700;color:<?php echo ! empty( $s['vnc_enabled'] ) ? '#047857' : '#991b1b'; ?>;"><?php echo ! empty( $s['vnc_enabled'] ) ? 'Đang BẬT' : 'Đang TẮT'; ?></span>
 								</label>
 							</div>
 							<div class="ssb-card-body">
