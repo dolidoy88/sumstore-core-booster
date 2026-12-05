@@ -3,7 +3,7 @@
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
  * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.4.4
+ * Version:           1.4.5
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.4.4';
+		public const VERSION = '1.4.5';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -6158,6 +6158,9 @@ class SumStore_Core_Swatches_Pro {
         $var_img_map  = $is_visual ? $this->get_variation_own_images($product, $attribute) : array();
 
         $attr_input_name = !empty($args['name']) ? $args['name'] : wc_variation_attribute_name($attribute);
+        if (preg_match('/\bname=["\']([^"\']+)["\']/i', (string)$html, $ss_name_m)) {
+            $attr_input_name = $ss_name_m[1];
+        }
         $max_items = intval($this->settings['single_max_items']);
         $align_cls = ($this->settings['single_align'] === 'center') ? ' ss-align-center' : '';
 
@@ -6633,7 +6636,7 @@ class SumStore_Core_Swatches_Pro {
         $gen_url  = $s['generate_variation_url'] === '1' ? 'true' : 'false';
         $hover_s  = $s['hover_swap_single'] === '1' ? 'true' : 'false';
 
-        // JS Trang Chi Tiết Sản Phẩm (Giữ nguyên bản 3.3 đang hoạt động chuẩn xác)
+        // JS Trang Chi Tiết Sản Phẩm (Tối ưu độ ổn định chọn biến thể & giỏ hàng cho Flatsome + WooCommerce + LiteSpeed)
         $js = "
         jQuery(function($){
             var allowReselect = {$reselect};
@@ -6642,21 +6645,191 @@ class SumStore_Core_Swatches_Pro {
             var hoverSingle   = {$hover_s};
             var origSlideData = null;
 
+            function safeDecodeStr(s){
+                s = String(s === null || typeof s === 'undefined' ? '' : s);
+                try { return decodeURIComponent(s.replace(/\+/g, ' ')); } catch(e) { return s; }
+            }
+
+            function normVal(s){
+                return safeDecodeStr(s).trim().toLowerCase();
+            }
+
+            function getSelectForWrap(form, wrap){
+                var sel = wrap.prev('.ss-OriginalSelectHide').find('select').first();
+                if(sel.length) return sel;
+                sel = wrap.closest('td, .value').find('select').first();
+                if(sel.length) return sel;
+                var attrName = wrap.attr('data-attribute_name') || '';
+                if(attrName && form && form.length){
+                    sel = form.find('select').filter(function(){
+                        var n = $(this).attr('name') || '';
+                        var dn = $(this).attr('data-attribute_name') || '';
+                        return n === attrName || dn === attrName || normVal(n) === normVal(attrName);
+                    }).first();
+                }
+                return sel;
+            }
+
+            function findMatchingOptionValue(select, rawVal, rawLabel){
+                if(!select || !select.length) return null;
+                var opts = select[0].options;
+                var targetStr = String(rawVal === null || typeof rawVal === 'undefined' ? '' : rawVal);
+                var targetNorm = normVal(targetStr);
+                var labelNorm = normVal(rawLabel || '');
+                var i, optVal;
+
+                for(i = 0; i < opts.length; i++){
+                    if(opts[i].value === targetStr) return opts[i].value;
+                }
+                for(i = 0; i < opts.length; i++){
+                    optVal = opts[i].value;
+                    if(optVal !== '' && normVal(optVal) === targetNorm) return optVal;
+                }
+                if(labelNorm !== ''){
+                    for(i = 0; i < opts.length; i++){
+                        if(opts[i].value !== '' && normVal(opts[i].text) === labelNorm) return opts[i].value;
+                    }
+                }
+                return null;
+            }
+
+            function applySelectValue(select, rawVal, rawLabel){
+                if(!select || !select.length) return false;
+                if(rawVal === ''){
+                    select[0].value = '';
+                    select.val('');
+                    try { select[0].dispatchEvent(new Event('change', { bubbles: true })); } catch(e) {}
+                    select.trigger('change');
+                    return true;
+                }
+                var matched = findMatchingOptionValue(select, rawVal, rawLabel);
+                if(matched === null) return false;
+                var opts = select[0].options;
+                for(var i = 0; i < opts.length; i++){
+                    if(opts[i].value === matched){
+                        opts[i].disabled = false;
+                        opts[i].selected = true;
+                        break;
+                    }
+                }
+                select[0].value = matched;
+                select.val(matched);
+                try { select[0].dispatchEvent(new Event('change', { bubbles: true })); } catch(e) {}
+                select.trigger('change');
+                return true;
+            }
+
             function disarmWooDefaultVariationImages(form){
-                if(form.data('ss_disarmed')) return;
+                if(!form || !form.length || form.data('ss_disarmed')) return;
                 var vars = form.data('product_variations');
                 if(Array.isArray(vars)){
                     vars.forEach(function(v){
+                        if(!v || typeof v !== 'object') return;
                         var hasEmptyAttr = false;
                         if(v.attributes){
                             $.each(v.attributes, function(k, val){ if(val === '') hasEmptyAttr = true; });
                         }
                         if(hasEmptyAttr){
-                            v.image = null;
+                            // Dùng object rỗng an toàn thay vì null để không bao giờ gây lỗi TypeError trong found_variation của Flatsome/WooCommerce
+                            v.image = {
+                                title:'', caption:'', url:'', alt:'', src:'', srcset:false, sizes:'',
+                                full_src:'', full_src_w:0, full_src_h:0,
+                                gallery_thumbnail_src:'', gallery_thumbnail_src_w:0, gallery_thumbnail_src_h:0,
+                                thumb_src:'', thumb_src_w:0, thumb_src_h:0, src_w:0, src_h:0
+                            };
                             v.image_id = 0;
                         }
                     });
                     form.data('ss_disarmed', true);
+                }
+            }
+
+            function findVariationObject(form, chosenMap){
+                var vars = form.data('product_variations');
+                if(!Array.isArray(vars) || !vars.length) return null;
+                for(var i = 0; i < vars.length; i++){
+                    var v = vars[i];
+                    if(!v || !v.attributes) continue;
+                    var isMatch = true;
+                    $.each(v.attributes, function(k, vAttrVal){
+                        if(vAttrVal === '' || vAttrVal === null || typeof vAttrVal === 'undefined') return;
+                        var chosenVal = '';
+                        if(Object.prototype.hasOwnProperty.call(chosenMap, k)){
+                            chosenVal = chosenMap[k];
+                        } else {
+                            var kn = normVal(k);
+                            $.each(chosenMap, function(ck, cv){
+                                if(normVal(ck) === kn) chosenVal = cv;
+                            });
+                        }
+                        if(chosenVal === '' || (chosenVal !== vAttrVal && normVal(chosenVal) !== normVal(vAttrVal))){
+                            isMatch = false;
+                            return false;
+                        }
+                    });
+                    if(isMatch) return v;
+                }
+                return null;
+            }
+
+            function ensureVariationResolved(form){
+                if(!form || !form.length) return;
+                // 1. Đồng bộ lại mọi ô swatch đang được chọn vào thẻ <select> gốc
+                form.find('.ss-swatches-wrap').each(function(){
+                    var wrap = $(this);
+                    var activeBtn = wrap.find('.ss-swatch-item.ss-selected').first();
+                    if(!activeBtn.length) return;
+                    var sel = getSelectForWrap(form, wrap);
+                    if(!sel.length) return;
+                    if(!sel.val()){
+                        applySelectValue(sel, activeBtn.attr('data-value'), activeBtn.attr('data-label'));
+                    }
+                });
+
+                // 2. Kiểm tra xem TẤT CẢ các thuộc tính bắt buộc đã được chọn chưa
+                var allSelects = form.find('.variations select');
+                if(!allSelects.length) allSelects = form.find('select[name^=\"attribute_\"]');
+                if(!allSelects.length) return;
+
+                var chosenMap = {};
+                var allSelected = true;
+                allSelects.each(function(){
+                    var s = $(this);
+                    var k = s.attr('data-attribute_name') || s.attr('name') || '';
+                    var v = s.val() || '';
+                    if(!v){
+                        allSelected = false;
+                    } else if(k){
+                        chosenMap[k] = String(v);
+                    }
+                });
+                if(!allSelected) return;
+
+                var varIdInput = form.find('input[name=\"variation_id\"], input.variation_id').first();
+                var addBtn     = form.find('.single_add_to_cart_button');
+                var curVarId   = parseInt(varIdInput.val(), 10) || 0;
+
+                if(curVarId > 0 && !addBtn.hasClass('wc-variation-selection-needed')) return;
+
+                // Thử gọi sự kiện chuẩn của WooCommerce trước
+                form.trigger('check_variations');
+                curVarId = parseInt(varIdInput.val(), 10) || 0;
+                if(curVarId > 0 && !addBtn.hasClass('wc-variation-selection-needed')) return;
+
+                // Dự phòng: Tự khớp variation_id trực tiếp từ dữ liệu product_variations của WooCommerce
+                var matchedVar = findVariationObject(form, chosenMap);
+                if(matchedVar && matchedVar.variation_id){
+                    varIdInput.val(matchedVar.variation_id).trigger('change');
+                    if(matchedVar.is_purchasable !== false && matchedVar.is_in_stock !== false && matchedVar.variation_is_visible !== false){
+                        addBtn.removeClass('disabled wc-variation-selection-needed wc-variation-is-unavailable');
+                    }
+                    try {
+                        form.trigger('found_variation', [matchedVar]);
+                        form.trigger('show_variation', [matchedVar, matchedVar.is_purchasable !== false && matchedVar.is_in_stock !== false]);
+                    } catch(err) {}
+                    if(matchedVar.is_purchasable !== false && matchedVar.is_in_stock !== false && matchedVar.variation_is_visible !== false){
+                        addBtn.removeClass('disabled wc-variation-selection-needed wc-variation-is-unavailable');
+                    }
                 }
             }
 
@@ -6753,16 +6926,16 @@ class SumStore_Core_Swatches_Pro {
                 if(btn.hasClass('ss-disabled')) return;
 
                 var wrap     = btn.closest('.ss-swatches-wrap');
-                var attrName = wrap.attr('data-attribute_name');
                 var form     = wrap.closest('form.variations_form');
-                var select   = form.find('select[name=\"' + attrName + '\"]');
-                var val      = String(btn.attr('data-value'));
+                var select   = getSelectForWrap(form, wrap);
+                var val      = String(btn.attr('data-value') || '');
+                var lbl      = String(btn.attr('data-label') || btn.text() || '');
 
                 disarmWooDefaultVariationImages(form);
 
                 if(btn.hasClass('ss-selected') && allowReselect){
                     btn.removeClass('ss-selected');
-                    select.val('').trigger('change');
+                    applySelectValue(select, '', '');
                     if(btn.attr('data-full-img')) restoreOriginalFrame();
                 } else {
                     wrap.find('.ss-swatch-item').removeClass('ss-selected');
@@ -6772,7 +6945,8 @@ class SumStore_Core_Swatches_Pro {
                     var zImg = btn.attr('data-zoom-img') || fImg;
                     if(fImg) putImageIntoMainFrame(fImg, zImg);
 
-                    select.val(val).trigger('change');
+                    applySelectValue(select, val, lbl);
+                    ensureVariationResolved(form);
 
                     var currentColorBtn = form.find('.ss-swatch-item.ss-selected[data-full-img]').first();
                     if(currentColorBtn.length){
@@ -6781,11 +6955,22 @@ class SumStore_Core_Swatches_Pro {
                         setTimeout(function(){ putImageIntoMainFrame(keepImg, keepZoom); }, 30);
                         setTimeout(function(){ putImageIntoMainFrame(keepImg, keepZoom); }, 120);
                     }
+                    setTimeout(function(){ ensureVariationResolved(form); }, 45);
                 }
 
                 updateSelectedTextLabel(wrap);
                 syncUrlParams(form);
             });
+
+            // Bảo vệ pha Capture trước khi bấm Cho vào giỏ / Mua ngay: tự đồng bộ biến thể nếu WooCommerce chưa kịp mở khóa nút
+            document.addEventListener('click', function(e){
+                var cartBtn = e.target && e.target.closest ? e.target.closest('form.variations_form .single_add_to_cart_button') : null;
+                if(!cartBtn) return;
+                var form = $(cartBtn).closest('form.variations_form');
+                if(form.length){
+                    ensureVariationResolved(form);
+                }
+            }, true);
 
             if(hoverSingle && window.matchMedia('(hover: hover)').matches){
                 $(document).on('mouseenter', '.ss-swatch-item[data-full-img]', function(){
@@ -6822,9 +7007,9 @@ class SumStore_Core_Swatches_Pro {
                 var variations = form.data('product_variations');
                 form.find('.ss-swatches-wrap').each(function(){
                     var wrap = $(this);
-                    var attrName = wrap.attr('data-attribute_name');
-                    var select = form.find('select[name=\"' + attrName + '\"]');
+                    var select = getSelectForWrap(form, wrap);
                     if(!select.length) return;
+                    var attrName = select.attr('data-attribute_name') || select.attr('name') || wrap.attr('data-attribute_name') || '';
                     var curVal = String(select.val() || '');
                     var enabledVals = [];
 
@@ -6836,33 +7021,45 @@ class SumStore_Core_Swatches_Pro {
                     if(Array.isArray(variations) && variations.length){
                         var otherSelected = {};
                         form.find('select[name^=\"attribute_\"]').each(function(){
-                            var n = $(this).attr('name'), sv = $(this).val();
+                            var n = $(this).attr('data-attribute_name') || $(this).attr('name'), sv = $(this).val();
                             if(n !== attrName && sv) otherSelected[n] = sv;
                         });
                         var stockAllowed = [];
                         variations.forEach(function(vObj){
-                            if(!vObj.is_in_stock) return;
+                            if(!vObj || !vObj.is_in_stock || !vObj.attributes) return;
                             var match = true;
                             $.each(otherSelected, function(k, sv){
-                                if(vObj.attributes[k] && vObj.attributes[k] !== '' && vObj.attributes[k] !== sv) match = false;
+                                var vv = vObj.attributes[k];
+                                if(vv && vv !== '' && vv !== sv && normVal(vv) !== normVal(sv)) match = false;
                             });
                             if(match){
-                                var tv = vObj.attributes[attrName];
-                                if(tv === '') {
+                                var tv = Object.prototype.hasOwnProperty.call(vObj.attributes, attrName) ? vObj.attributes[attrName] : undefined;
+                                if(typeof tv === 'undefined'){
+                                    var an = normVal(attrName);
+                                    $.each(vObj.attributes, function(ak, av){
+                                        if(normVal(ak) === an) tv = av;
+                                    });
+                                }
+                                if(tv === '' || typeof tv === 'undefined') {
                                     enabledVals.forEach(function(ev){ if(stockAllowed.indexOf(ev)===-1) stockAllowed.push(ev); });
                                 } else if(stockAllowed.indexOf(tv) === -1) {
                                     stockAllowed.push(tv);
                                 }
                             }
                         });
-                        enabledVals = enabledVals.filter(function(x){ return stockAllowed.indexOf(x) !== -1; });
+                        enabledVals = enabledVals.filter(function(x){
+                            if(stockAllowed.indexOf(x) !== -1) return true;
+                            var xn = normVal(x);
+                            return stockAllowed.some(function(sa){ return normVal(sa) === xn; });
+                        });
                     }
 
                     wrap.find('.ss-swatch-item').each(function(){
                         var item = $(this);
-                        var v = String(item.attr('data-value'));
-                        if(curVal !== '') item.toggleClass('ss-selected', v === curVal);
-                        item.toggleClass('ss-disabled', enabledVals.indexOf(v) === -1);
+                        var v = String(item.attr('data-value') || '');
+                        if(curVal !== '') item.toggleClass('ss-selected', v === curVal || normVal(v) === normVal(curVal));
+                        var isEnabled = enabledVals.indexOf(v) !== -1 || enabledVals.some(function(ev){ return normVal(ev) === normVal(v); });
+                        item.toggleClass('ss-disabled', !isEnabled);
                     });
                     updateSelectedTextLabel(wrap);
                 });
@@ -6872,6 +7069,7 @@ class SumStore_Core_Swatches_Pro {
                 var f = $(this);
                 setTimeout(function(){
                     checkStockStates(f);
+                    ensureVariationResolved(f);
                     var selColor = f.find('.ss-swatch-item.ss-selected[data-full-img]').first();
                     if(selColor.length){
                         putImageIntoMainFrame(selColor.attr('data-full-img'), selColor.attr('data-zoom-img'));
@@ -6882,6 +7080,7 @@ class SumStore_Core_Swatches_Pro {
             $('form.variations_form').each(function(){
                 var f = $(this);
                 checkStockStates(f);
+                ensureVariationResolved(f);
                 var selColor = f.find('.ss-swatch-item.ss-selected[data-full-img]').first();
                 if(selColor.length){
                     putImageIntoMainFrame(selColor.attr('data-full-img'), selColor.attr('data-zoom-img'));
