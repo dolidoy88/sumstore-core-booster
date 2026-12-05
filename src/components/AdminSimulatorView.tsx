@@ -127,7 +127,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
       setGhCheckNote('Vui lòng nhập Repository theo định dạng username/ten-repo (vd: sumstore-vn/sumstore-core-booster).');
       return;
     }
-    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.5.0). Khi có tag mới trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
+    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.5.1). Khi có tag mới trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
   };
 
   const handleImportJson = () => {
@@ -285,7 +285,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
             </div>
             <h1 className="mt-1 text-lg font-bold tracking-tight">
               SumStore Core — {activeMeta.label}{' '}
-              <span className="text-xs font-medium text-slate-400">v1.5.0</span>
+              <span className="text-xs font-medium text-slate-400">v1.5.1</span>
             </h1>
             <p className="mt-0.5 text-xs text-slate-300">{activeMeta.subtitle}</p>
           </div>
@@ -1824,6 +1824,152 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
                   <span>VNĐ</span>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  3. Decor Giao diện Trang Thanh toán Chuyên nghiệp (Checkout Decor Pro)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Chỉ nạp CSS trong trang /checkout/ (0KB trang khác): lưới 2 cột chuẩn VN, cột Đơn hàng bám cuộn, thẻ phương thức thanh toán &amp; dải cam kết.
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={settings.vnc_ui_decor_enabled === 1}
+                onChange={(v) => updateField('vnc_ui_decor_enabled', v ? 1 : 0)}
+              />
+            </div>
+
+            <div className="space-y-4 p-5 text-sm">
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-2.5">
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-800">Màu chủ đạo thương hiệu</span>
+                    <span className="block text-[11px] text-slate-500">Bước hiện tại, focus &amp; viền chọn</span>
+                  </div>
+                  <input
+                    type="color"
+                    value={settings.vnc_ui_primary_color}
+                    onChange={(e) => updateField('vnc_ui_primary_color', e.target.value)}
+                    className="h-8 w-11 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+                  />
+                </label>
+
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-slate-200 px-3.5 py-2.5">
+                  <div>
+                    <span className="block text-xs font-semibold text-slate-800">Màu nhấn nút Đặt hàng</span>
+                    <span className="block text-[11px] text-slate-500">CTA chính &amp; tổng thanh toán</span>
+                  </div>
+                  <input
+                    type="color"
+                    value={settings.vnc_ui_accent_color}
+                    onChange={(e) => updateField('vnc_ui_accent_color', e.target.value)}
+                    className="h-8 w-11 cursor-pointer rounded border border-slate-300 bg-white p-0.5"
+                  />
+                </label>
+              </div>
+
+              <div className="divide-y divide-slate-100 border-t border-slate-100">
+                <div className="flex items-center justify-between gap-4 py-3">
+                  <div>
+                    <div className="font-semibold text-slate-800">Thanh tiến trình 3 bước đặt hàng</div>
+                    <div className="text-xs text-slate-500">01. Giỏ hàng &rarr; 02. Thông tin &amp; Thanh toán &rarr; 03. Hoàn tất</div>
+                  </div>
+                  <ToggleSwitch
+                    checked={settings.vnc_ui_show_steps === 1}
+                    onChange={(v) => updateField('vnc_ui_show_steps', v ? 1 : 0)}
+                  />
+                </div>
+                <div className="flex items-center justify-between gap-4 pt-3">
+                  <div>
+                    <div className="font-semibold text-slate-800">Dải cam kết uy tín dưới nút Đặt hàng</div>
+                    <div className="text-xs text-slate-500">Kiểm tra hàng trước thanh toán · Đổi size linh hoạt · Bảo mật 100%</div>
+                  </div>
+                  <ToggleSwitch
+                    checked={settings.vnc_ui_show_trust === 1}
+                    onChange={(v) => updateField('vnc_ui_show_trust', v ? 1 : 0)}
+                  />
+                </div>
+              </div>
+
+              {settings.vnc_ui_decor_enabled === 1 && (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 space-y-3">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                    Xem trước nhanh bố cục /checkout/
+                  </div>
+                  {settings.vnc_ui_show_steps === 1 && (
+                    <div className="flex items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-3 py-2 text-[11px] font-semibold">
+                      <span className="text-emerald-700">✓ 01. Giỏ hàng</span>
+                      <span className="h-px w-6 bg-emerald-400" />
+                      <span style={{ color: settings.vnc_ui_primary_color }}>② 02. Thông tin &amp; Thanh toán</span>
+                      <span className="h-px w-6 bg-slate-300" />
+                      <span className="text-slate-400">③ 03. Hoàn tất</span>
+                    </div>
+                  )}
+                  <div className="grid gap-3 md:grid-cols-[1.25fr_0.95fr]">
+                    <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-2.5">
+                      <div className="border-b border-slate-100 pb-2 text-xs font-bold text-slate-900">Thông tin thanh toán</div>
+                      <div className="grid grid-cols-2 gap-2 text-[11px] text-slate-500">
+                        <div className="col-span-2 rounded-md border border-slate-200 px-2.5 py-1.5">Họ và tên *</div>
+                        <div className="rounded-md border border-slate-200 px-2.5 py-1.5">Số điện thoại *</div>
+                        <div className="rounded-md border border-slate-200 px-2.5 py-1.5">Email (tùy chọn)</div>
+                        <div
+                          className="rounded-md border px-2.5 py-1.5 font-medium text-slate-800"
+                          style={{ borderColor: settings.vnc_ui_primary_color }}
+                        >
+                          TP. Hồ Chí Minh ▾
+                        </div>
+                        <div className="rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-800">Quận 1 ▾</div>
+                        {settings.vnc_enable_ward === 1 && (
+                          <div className="rounded-md border border-slate-200 px-2.5 py-1.5 text-slate-800">Phường Bến Nghé ▾</div>
+                        )}
+                        <div
+                          className={`${settings.vnc_enable_ward === 1 ? '' : 'col-span-2'} rounded-md border border-slate-200 px-2.5 py-1.5`}
+                        >
+                          Địa chỉ cụ thể *
+                        </div>
+                      </div>
+                    </div>
+                    <div className="rounded-lg border border-slate-200 bg-white p-3.5 space-y-2.5">
+                      <div className="border-b border-slate-100 pb-2 text-xs font-bold text-slate-900">Đơn hàng của bạn</div>
+                      <div className="space-y-1.5 text-[11px] tabular-nums">
+                        <div className="flex justify-between text-slate-700">
+                          <span>Giày Pickleball Cross × 1</span>
+                          <span className="font-semibold">1,500,000₫</span>
+                        </div>
+                        <div className="flex justify-between text-slate-500">
+                          <span>Vận chuyển</span>
+                          <span className="text-emerald-700 font-medium">Miễn phí</span>
+                        </div>
+                        <div className="flex justify-between border-t border-slate-100 pt-1.5 text-xs font-bold">
+                          <span>Tổng cộng</span>
+                          <span style={{ color: settings.vnc_ui_accent_color }}>1,500,000₫</span>
+                        </div>
+                      </div>
+                      <div
+                        className="rounded-md border px-2.5 py-1.5 text-[11px] font-semibold text-slate-800"
+                        style={{ borderColor: settings.vnc_ui_primary_color }}
+                      >
+                        ● Trả tiền mặt khi nhận hàng (COD)
+                      </div>
+                      <div
+                        className="rounded-md py-2 text-center text-xs font-bold text-white"
+                        style={{ backgroundColor: settings.vnc_ui_accent_color }}
+                      >
+                        ĐẶT HÀNG NGAY
+                      </div>
+                      {settings.vnc_ui_show_trust === 1 && (
+                        <div className="border-t border-slate-100 pt-2 text-[10.5px] text-slate-500">
+                          Kiểm tra hàng trước thanh toán · Đổi size nhanh · Bảo mật 100%
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </div>

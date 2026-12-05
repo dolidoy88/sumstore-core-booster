@@ -121,6 +121,11 @@ export interface PluginSettings {
   vnc_shipping_rules: string;
   vnc_paypal_vnd_enabled: number;
   vnc_paypal_rate: number;
+  vnc_ui_decor_enabled: number;
+  vnc_ui_primary_color: string;
+  vnc_ui_accent_color: string;
+  vnc_ui_show_steps: number;
+  vnc_ui_show_trust: number;
 
   ty_enabled: number;
   ty_heading: string;
@@ -333,6 +338,11 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
     'TP. Hồ Chí Minh | | 20000 | 300000\nHà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Quận 1, Quận 3, Quận 5, Quận 10 | 15000 | 250000',
   vnc_paypal_vnd_enabled: 0,
   vnc_paypal_rate: 25400,
+  vnc_ui_decor_enabled: 1,
+  vnc_ui_primary_color: '#00779e',
+  vnc_ui_accent_color: '#d9381e',
+  vnc_ui_show_steps: 1,
+  vnc_ui_show_trust: 1,
 
   ty_enabled: 1,
   ty_heading: 'Cảm ơn {customer_name}! Đơn hàng #{order_number} đã hoàn tất',
