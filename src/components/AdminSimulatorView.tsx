@@ -27,7 +27,7 @@ interface AdminSimulatorViewProps {
   onChange: (next: PluginSettings) => void;
 }
 
-type AdminTab = 'overview' | 'system' | 'toc' | 'woo' | 'swatches' | 'thankyou' | 'code' | 'backup';
+type AdminTab = 'overview' | 'system' | 'toc' | 'woo' | 'swatches' | 'vncheckout' | 'thankyou' | 'code' | 'backup';
 
 export default function AdminSimulatorView({ settings, onChange }: AdminSimulatorViewProps) {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
@@ -127,7 +127,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
       setGhCheckNote('Vui lòng nhập Repository theo định dạng username/ten-repo (vd: sumstore-vn/sumstore-core-booster).');
       return;
     }
-    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.4.5). Khi có tag v1.5.0 trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
+    setGhCheckNote(`Đã sẵn sàng đồng bộ GitHub Releases từ ${repo} (hiện tại: v1.5.0). Khi có tag mới trên GitHub, WordPress sẽ tự hiện nút Cập nhật 1-Click.`);
   };
 
   const handleImportJson = () => {
@@ -193,6 +193,12 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
       slug: 'ss-swatches-pro',
       label: 'Biến thể Swatches Pro',
       subtitle: 'Giữ nguyên bản 100% SumStore Light Swatches Pro v3.4 (ảnh biến thể, màu kép, WebP <picture>, lưu nguyên ss_swatches_pro_settings).',
+    },
+    {
+      id: 'vncheckout',
+      slug: 'sumstore-core-vncheckout',
+      label: 'Thanh toán Việt Nam',
+      subtitle: '63 Tỉnh/Quận/Xã cache tĩnh 0KB ngoài trang Thanh toán, gộp Họ tên, SĐT người nhận & Phí Ship Pro.',
     },
     {
       id: 'thankyou',
@@ -279,7 +285,7 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
             </div>
             <h1 className="mt-1 text-lg font-bold tracking-tight">
               SumStore Core — {activeMeta.label}{' '}
-              <span className="text-xs font-medium text-slate-400">v1.4.5</span>
+              <span className="text-xs font-medium text-slate-400">v1.5.0</span>
             </h1>
             <p className="mt-0.5 text-xs text-slate-300">{activeMeta.subtitle}</p>
           </div>
@@ -487,10 +493,47 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
                 </div>
               </div>
 
-              {/* Hub Card 5: Thank You + Email + Zalo */}
+              {/* Hub Card 5: Vietnam Checkout Pro */}
               <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
                 <div>
-                  <h2 className="text-sm font-bold text-slate-900">5. Thank You, Email &amp; Zalo ZNS</h2>
+                  <h2 className="text-sm font-bold text-slate-900">5. Thanh toán Việt Nam Siêu Nhẹ</h2>
+                  <p className="mt-1 text-xs text-slate-500">
+                    0KB ngoài trang Thanh toán; 63 Tỉnh/Quận/Xã cache tĩnh localStorage, gộp Họ tên, SĐT nhận &amp; Phí Ship Pro.
+                  </p>
+                  <div className="mt-3.5 space-y-2.5 rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs font-medium text-slate-700">
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Kích hoạt Thanh toán Việt Nam</span>
+                      <ToggleSwitch
+                        checked={settings.vnc_enabled === 1}
+                        onChange={(v) => updateField('vnc_enabled', v ? 1 : 0)}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span>Tính phí ship theo Tỉnh / Quận</span>
+                      <ToggleSwitch
+                        checked={settings.vnc_shipping_enabled === 1}
+                        onChange={(v) => updateField('vnc_shipping_enabled', v ? 1 : 0)}
+                      />
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between border-t border-slate-100 pt-3">
+                  <code className="font-mono text-[11px] text-slate-400">sumstore-core-vncheckout</code>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('vncheckout')}
+                    className="inline-flex items-center gap-1 text-xs font-semibold text-[#00779e] hover:underline cursor-pointer"
+                  >
+                    Cấu hình chi tiết
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Hub Card 6: Thank You + Email + Zalo */}
+              <div className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200 bg-white p-5">
+                <div>
+                  <h2 className="text-sm font-bold text-slate-900">6. Thank You, Email &amp; Zalo ZNS</h2>
                   <p className="mt-1 text-xs text-slate-500">
                     Trang hoàn tất đơn + VietQR, Email Cảm Ơn HTML và tự động nhắn Zalo OA ZNS.
                   </p>
@@ -1620,6 +1663,169 @@ export default function AdminSimulatorView({ settings, onChange }: AdminSimulato
           </div>
 
           <SwatchesPreviewPanel settings={settings} />
+        </div>
+      )}
+
+      {/* TAB: THANH TOÁN VIỆT NAM SIÊU NHẸ */}
+      {activeTab === 'vncheckout' && (
+        <div className="space-y-5">
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  1. Thanh toán Việt Nam Siêu Nhẹ (Zero-Overhead ngoài trang Thanh toán)
+                </h2>
+                <p className="text-xs text-slate-500">
+                  0KB JS/CSS/SQL ở Trang chủ, Danh mục, Chi tiết SP. 63 Tỉnh/Quận/Xã lưu file JSON tĩnh + cache localStorage 30 ngày (0ms đổi cấp).
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={settings.vnc_enabled === 1}
+                onChange={(v) => updateField('vnc_enabled', v ? 1 : 0)}
+              />
+            </div>
+
+            <div className="divide-y divide-slate-100 px-5 text-sm">
+              {[
+                {
+                  key: 'vnc_merge_fullname' as const,
+                  title: 'Gộp First Name & Last Name thành Họ và tên',
+                  desc: '1 ô Họ và tên duy nhất cho cả Billing & Shipping.',
+                },
+                {
+                  key: 'vnc_enable_ward' as const,
+                  title: 'Hiển thị cấp Xã / Phường / Thị trấn',
+                  desc: 'Đủ 3 cấp Tỉnh/Thành → Quận/Huyện → Xã/Phường tải tức thì trong RAM.',
+                },
+                {
+                  key: 'vnc_address_last' as const,
+                  title: 'Chuyển Địa chỉ cụ thể xuống cuối cùng',
+                  desc: 'Đặt ô Số nhà, tên đường ở ngay sau chọn Xã/Phường.',
+                },
+                {
+                  key: 'vnc_shipping_phone' as const,
+                  title: 'Thêm SĐT người nhận (Shipping Phone)',
+                  desc: 'Hiển thị đầy đủ trên Đơn hàng HPOS, Hóa đơn & Email.',
+                },
+                {
+                  key: 'vnc_hide_unnecessary' as const,
+                  title: 'Ẩn Công ty, Postcode & Quốc gia (mặc định VN)',
+                  desc: 'Giữ form thanh toán gọn đẹp, tăng tỷ lệ hoàn tất đơn.',
+                },
+                {
+                  key: 'vnc_email_optional' as const,
+                  title: 'Không bắt buộc nhập Email',
+                  desc: 'Khách đặt nhanh bằng Số điện thoại không bị chặn bởi trường Email.',
+                },
+                {
+                  key: 'vnc_vnd_symbol' as const,
+                  title: 'Chuyển ký hiệu ₫ sang VNĐ',
+                  desc: 'Thay thế ký hiệu tiền tệ mặc định trên toàn bộ cửa hàng.',
+                },
+                {
+                  key: 'vnc_remove_shipping_label' as const,
+                  title: 'Loại bỏ tiêu đề tên phương thức vận chuyển',
+                  desc: 'Chỉ hiển thị số tiền ship hoặc chữ Miễn phí cho gọn bảng tổng đơn.',
+                },
+              ].map((item) => (
+                <div key={item.key} className="flex items-center justify-between gap-4 py-3">
+                  <div>
+                    <div className="font-semibold text-slate-800">{item.title}</div>
+                    <div className="text-xs text-slate-500">{item.desc}</div>
+                  </div>
+                  <ToggleSwitch
+                    checked={settings[item.key] === 1}
+                    onChange={(v) => updateField(item.key, v ? 1 : 0)}
+                  />
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-slate-200 bg-white overflow-hidden">
+            <div className="flex items-center justify-between gap-4 border-b border-slate-200 bg-slate-50 px-5 py-4">
+              <div>
+                <h2 className="text-sm font-bold text-slate-900">
+                  2. Phí Vận Chuyển PRO (Tỉnh/Thành, Quận/Huyện &amp; Miễn phí ship) + PayPal
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Quy tắc mỗi dòng: Tỉnh/Thành | Quận/Huyện (trống = cả tỉnh) | Phí ship | Miễn phí từ (VNĐ)
+                </p>
+              </div>
+              <ToggleSwitch
+                checked={settings.vnc_shipping_enabled === 1}
+                onChange={(v) => updateField('vnc_shipping_enabled', v ? 1 : 0)}
+              />
+            </div>
+
+            <div className="space-y-4 p-5 text-sm">
+              <div className="grid gap-4 sm:grid-cols-3">
+                <label className="space-y-1">
+                  <span className="block text-xs font-semibold text-slate-700">Tên phương thức ship</span>
+                  <input
+                    type="text"
+                    value={settings.vnc_shipping_label}
+                    onChange={(e) => updateField('vnc_shipping_label', e.target.value)}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-xs font-semibold text-slate-700">Phí mặc định (VNĐ)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={settings.vnc_shipping_default_fee}
+                    onChange={(e) => updateField('vnc_shipping_default_fee', Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  />
+                </label>
+                <label className="space-y-1">
+                  <span className="block text-xs font-semibold text-slate-700">Miễn phí ship từ (VNĐ)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    step={10000}
+                    value={settings.vnc_shipping_free_min}
+                    onChange={(e) => updateField('vnc_shipping_free_min', Math.max(0, Number(e.target.value) || 0))}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm tabular-nums"
+                  />
+                </label>
+              </div>
+
+              <label className="block space-y-1.5">
+                <span className="block text-xs font-semibold text-slate-700">Quy tắc phí ship theo Tỉnh / Quận</span>
+                <textarea
+                  rows={4}
+                  value={settings.vnc_shipping_rules}
+                  onChange={(e) => updateField('vnc_shipping_rules', e.target.value)}
+                  className="w-full rounded-lg border border-slate-700 bg-slate-900 p-3 font-mono text-xs text-slate-100"
+                />
+              </label>
+
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-100 pt-3">
+                <div className="flex items-center gap-3">
+                  <ToggleSwitch
+                    checked={settings.vnc_paypal_vnd_enabled === 1}
+                    onChange={(v) => updateField('vnc_paypal_vnd_enabled', v ? 1 : 0)}
+                  />
+                  <span className="text-xs font-semibold text-slate-700">Quy đổi VNĐ &rarr; USD cho PayPal</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-slate-600">
+                  <span>1 USD =</span>
+                  <input
+                    type="number"
+                    min={1000}
+                    step={100}
+                    value={settings.vnc_paypal_rate}
+                    onChange={(e) => updateField('vnc_paypal_rate', Math.max(1000, Number(e.target.value) || 25400))}
+                    className="w-28 rounded-lg border border-slate-300 px-2.5 py-1.5 tabular-nums"
+                  />
+                  <span>VNĐ</span>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       )}
 

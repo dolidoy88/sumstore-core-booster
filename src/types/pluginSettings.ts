@@ -104,6 +104,24 @@ export interface PluginSettings {
   sw_archive_trigger: 'hover_click' | 'click';
   sw_archive_attribute: string;
 
+  vnc_enabled: number;
+  vnc_merge_fullname: number;
+  vnc_enable_ward: number;
+  vnc_address_last: number;
+  vnc_shipping_phone: number;
+  vnc_hide_unnecessary: number;
+  vnc_email_optional: number;
+  vnc_vnd_symbol: number;
+  vnc_remove_shipping_label: number;
+  vnc_shipping_enabled: number;
+  vnc_shipping_replace_rates: number;
+  vnc_shipping_label: string;
+  vnc_shipping_default_fee: number;
+  vnc_shipping_free_min: number;
+  vnc_shipping_rules: string;
+  vnc_paypal_vnd_enabled: number;
+  vnc_paypal_rate: number;
+
   ty_enabled: number;
   ty_heading: string;
   ty_subheading: string;
@@ -296,6 +314,25 @@ export const DEFAULT_PLUGIN_SETTINGS: PluginSettings = {
   sw_archive_limit: 5,
   sw_archive_trigger: 'hover_click',
   sw_archive_attribute: 'auto',
+
+  vnc_enabled: 0,
+  vnc_merge_fullname: 1,
+  vnc_enable_ward: 1,
+  vnc_address_last: 1,
+  vnc_shipping_phone: 1,
+  vnc_hide_unnecessary: 1,
+  vnc_email_optional: 1,
+  vnc_vnd_symbol: 0,
+  vnc_remove_shipping_label: 0,
+  vnc_shipping_enabled: 1,
+  vnc_shipping_replace_rates: 0,
+  vnc_shipping_label: 'Giao hàng tiêu chuẩn',
+  vnc_shipping_default_fee: 30000,
+  vnc_shipping_free_min: 500000,
+  vnc_shipping_rules:
+    'TP. Hồ Chí Minh | | 20000 | 300000\nHà Nội | | 25000 | 500000\nTP. Hồ Chí Minh | Quận 1, Quận 3, Quận 5, Quận 10 | 15000 | 250000',
+  vnc_paypal_vnd_enabled: 0,
+  vnc_paypal_rate: 25400,
 
   ty_enabled: 1,
   ty_heading: 'Cảm ơn {customer_name}! Đơn hàng #{order_number} đã hoàn tất',

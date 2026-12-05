@@ -48,20 +48,27 @@ const MODULES = [
   },
   {
     tab: 'Mục 5',
+    name: 'Thanh toán Việt Nam Siêu Nhẹ',
+    replaces: 'Vietnam Checkout for WooCommerce (Free + PRO)',
+    highlights:
+      '0KB JS/CSS/SQL ngoài trang Thanh toán; 63 Tỉnh/Quận/Xã lưu file JSON tĩnh + cache trình duyệt 30 ngày (0ms đổi cấp, không gọi admin-ajax); gộp Họ tên, SĐT người nhận HPOS, Phí Ship theo Tỉnh/Quận & Miễn phí ship, VNĐ & PayPal.',
+  },
+  {
+    tab: 'Mục 6',
     name: 'Trang Cảm Ơn, Email & Zalo ZNS',
     replaces: 'Custom Thank You, Email Customizer, VietQR, Zalo ZNS',
     highlights:
       'Trang Thank You đồng bộ SUMSTORE.VN (#00779E / #F26522), VietQR tự động điền tiền & mã đơn, Email Cảm Ơn HTML và tự động gửi tin nhắn Zalo OA (ZNS) thẳng tới SĐT khách khi đặt hàng xong (OAuth v4 tự xoay vòng Refresh Token, Sandbox 0đ, chống gửi trùng HPOS).',
   },
   {
-    tab: 'Mục 6',
+    tab: 'Mục 7',
     name: 'Chèn mã Header / Body / Footer',
     replaces: 'WPCode Lite',
     highlights:
       'Bật/tắt độc lập wp_head, wp_body_open, wp_footer; tùy chọn loại trừ Quản trị viên đang đăng nhập khỏi Tracking; giới hạn quyền manage_options không bị WordPress lọc mất thẻ <script>.',
   },
   {
-    tab: 'Mục 7',
+    tab: 'Mục 8',
     name: 'GitHub Auto-Updater & Sao lưu JSON',
     replaces: 'GitHub Updater + Công cụ Backup cấu hình',
     highlights:
@@ -89,16 +96,16 @@ export default function OverviewPackageView({
         <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-slate-500">
-              <span>Phiên bản v1.4.5</span>
+              <span>Phiên bản v1.5.0</span>
               <span aria-hidden="true">·</span>
-              <span>Menu gốc + 8 Submenu</span>
+              <span>Menu gốc + 9 Submenu</span>
               <span aria-hidden="true">·</span>
-              <span>Nguyên bản Swatches Pro v3.4</span>
+              <span>Thanh toán VN 0KB Overhead</span>
               <span aria-hidden="true">·</span>
               <span>WooCommerce 11+ HPOS</span>
             </div>
             <h1 className="text-2xl font-bold tracking-tight text-slate-900 md:text-3xl [text-wrap:balance]">
-              SumStore Core Booster v1.4.5 — All-in-One + Swatches Pro v3.4 Nguyên Bản
+              SumStore Core Booster v1.5.0 — All-in-One + Thanh toán Việt Nam Siêu Nhẹ
             </h1>
             <p className="text-sm leading-relaxed text-slate-600 md:text-[15px]">
               Gộp <strong className="text-slate-800">nguyên bản 100%</strong> plugin <strong className="text-slate-800">SumStore Light Swatches Pro v3.4</strong> vào Menu tổng <strong className="text-slate-800">SumStore Core</strong> (không sửa đổi CSS/JS/logic gốc, giữ nguyên ảnh &amp; cấu hình cũ), gói gọn trong 1 file{' '}
@@ -217,9 +224,9 @@ export default function OverviewPackageView({
       <section className="rounded-xl border border-slate-200 bg-white overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 className="text-base font-semibold text-slate-900">Cấu trúc Menu gốc &amp; 8 Trang con trong Plugin v1.4.5</h2>
+            <h2 className="text-base font-semibold text-slate-900">Cấu trúc Menu gốc &amp; 9 Trang con trong Plugin v1.5.0</h2>
             <p className="mt-0.5 text-sm text-slate-500">
-              Thay thế gọn nhẹ 12 plugin phổ biến trong 1 file duy nhất (<code className="font-mono text-xs text-slate-700">SumStore_Core_Booster</code> + <code className="font-mono text-xs text-slate-700">SumStore_Core_Swatches_Pro</code> nguyên bản v3.4).
+              Thay thế gọn nhẹ 13 plugin phổ biến trong 1 file duy nhất (<code className="font-mono text-xs text-slate-700">SumStore_Core_Booster</code> + <code className="font-mono text-xs text-slate-700">SumStore_Core_Swatches_Pro</code> + Thanh toán VN Siêu Nhẹ).
             </p>
           </div>
           <button

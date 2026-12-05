@@ -25,8 +25,8 @@ const NAV_ITEMS: Array<{ id: AppView; label: string; icon: typeof Package }> = [
 ];
 
 const VIEW_BREADCRUMBS: Record<AppView, string> = {
-  overview: 'Tải về & Đóng gói (v1.4.5)',
-  simulator: 'Mô phỏng WP-Admin (Menu + 8 Mục con)',
+  overview: 'Tải về & Đóng gói (v1.5.0)',
+  simulator: 'Mô phỏng WP-Admin (Menu + 9 Mục con)',
   'toc-tester': 'Kiểm thử Mục lục Tiếng Việt',
   source: 'sumstore-core-booster.php',
 };
