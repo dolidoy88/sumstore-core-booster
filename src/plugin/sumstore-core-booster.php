@@ -3,7 +3,7 @@
  * Plugin Name:       SumStore Core Booster
  * Plugin URI:        https://sumstore.vn
  * Description:       Plugin tối ưu lõi siêu nhẹ độc quyền cho WordPress, WooCommerce (HPOS) & Flatsome: Classic Editor, Smart Cart Fragments, Nhân đôi 1-Click, Mục lục Pro tương thích Easy TOC, Tìm kiếm SKU biến thể & Ẩn danh mục, Biến thể Swatches Pro (Ảnh/Màu/Size + WebP), Thanh toán Việt Nam 2 Cấp Siêu Nhẹ & Decor Checkout Pro (34 Tỉnh/Phường-Xã + Sửa SL/Xóa SP ngay tại Checkout + Phí Ship Pro), Trang Cảm Ơn + VietQR, Email Cảm Ơn HTML, Gửi tin Zalo OA (ZNS) tự động, Chèn mã Header/Body/Footer, Cập nhật GitHub 1-Click và Sao lưu JSON.
- * Version:           1.5.3
+ * Version:           1.5.4
  * Requires at least: 6.5
  * Requires PHP:      8.1
  * Author:            SumStore Architecture Team
@@ -25,7 +25,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 		/**
 		 * Phiên bản plugin.
 		 */
-		public const VERSION = '1.5.3';
+		public const VERSION = '1.5.4';
 
 		/**
 		 * Slug menu gốc ngoài thanh trái WP-Admin (cho phép các plugin phụ gắn thêm submenu).
@@ -3251,7 +3251,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 						add_action( 'woocommerce_before_checkout_form', array( $this, 'render_vn_checkout_stepper' ), 5 );
 					}
 					if ( ! empty( $this->get_opt( 'vnc_ui_show_trust', 1 ) ) ) {
-						add_action( 'woocommerce_review_order_after_submit', array( $this, 'render_vn_checkout_trust_strip' ), 20 );
+						add_action( 'woocommerce_review_order_after_submit', array( $this, 'render_vn_checkout_trust_strip' ), 30 );
 					}
 				}
 				add_action( 'wp_footer', array( $this, 'output_vn_checkout_assets' ), 95 );
@@ -4560,21 +4560,27 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				.woocommerce-address-fields .form-row select.ssb-vnc-select{width:100%;height:44px;min-height:44px;padding:0 36px 0 13px;border:1.5px solid #cbd5e1;border-radius:8px;background-color:#f8fafc;color:#0f172a;font-size:14px;line-height:1.4;appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;background-size:15px;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
 				.woocommerce-checkout .form-row select.ssb-vnc-select:focus,
 				.woocommerce-address-fields .form-row select.ssb-vnc-select:focus{border-color:var(--ssb-vnc-primary);background-color:#fff;outline:none;box-shadow:0 0 0 3px rgba(0,119,158,.15)}
-				/* Ảnh SP + Bộ chỉnh số lượng (+/-) & Xóa ngay trong bảng Đơn hàng của bạn */
+				/* Ảnh SP + Bộ chỉnh số lượng (+/-) & Xóa gọn sát tên SP trong bảng Đơn hàng của bạn */
 				.woocommerce-checkout-review-order-table tr.cart_item.is-updating{opacity:.52;pointer-events:none;transition:opacity .15s ease}
-				.ssb-vnc-item-head{display:flex;align-items:flex-start;gap:11px}
-				.ssb-vnc-item-thumb{width:46px!important;height:46px!important;min-width:46px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;object-fit:cover;display:block;margin-top:1px}
-				.ssb-vnc-item-title{display:block;font-size:13.5px;font-weight:600;color:#0f172a;line-height:1.42}
-				.ssb-vnc-item-controls{display:flex;align-items:center;gap:10px;margin-top:8px;flex-wrap:wrap}
-				.ssb-vnc-qty-box{display:inline-flex;align-items:center;border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;overflow:hidden;height:30px}
-				.ssb-vnc-qty-btn{width:28px!important;height:28px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:#f8fafc!important;color:#0f172a!important;font-size:15px!important;font-weight:700!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;transition:background-color .14s ease,color .14s ease;box-shadow:none!important}
+				.woocommerce-checkout-review-order-table tbody td.product-name:has(.ssb-vnc-item-thumb){position:relative;padding-left:56px!important;min-height:66px;font-size:0!important;line-height:0!important}
+				.ssb-vnc-item-head{display:block;margin:0;padding:0}
+				.ssb-vnc-item-thumb{position:absolute;left:0;top:11px;width:46px!important;height:46px!important;min-width:46px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;object-fit:cover;display:block;margin:0!important}
+				.ssb-vnc-item-title{display:block;font-size:13.5px!important;font-weight:600;color:#0f172a;line-height:1.35!important;margin:0!important}
+				.ssb-vnc-item-controls{display:flex;align-items:center;gap:8px;margin:5px 0 0!important;flex-wrap:wrap;font-size:12px!important;line-height:1!important}
+				.ssb-vnc-qty-box{display:inline-flex;align-items:center;border:1.5px solid #cbd5e1;border-radius:7px;background:#fff;overflow:hidden;height:28px}
+				.ssb-vnc-qty-btn{width:26px!important;height:26px!important;min-height:0!important;padding:0!important;margin:0!important;border:0!important;background:#f8fafc!important;color:#0f172a!important;font-size:14px!important;font-weight:700!important;line-height:1!important;display:inline-flex!important;align-items:center;justify-content:center;cursor:pointer;transition:background-color .14s ease,color .14s ease;box-shadow:none!important}
 				.ssb-vnc-qty-btn:hover{background:#e2e8f0!important;color:#0f172a!important}
-				.ssb-vnc-qty-input{width:38px!important;height:28px!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:0!important;border-left:1px solid #e2e8f0!important;border-right:1px solid #e2e8f0!important;border-radius:0!important;background:#fff!important;color:#0f172a!important;text-align:center!important;font-size:13px!important;font-weight:700!important;box-shadow:none!important;-moz-appearance:textfield}
+				.ssb-vnc-qty-input{width:34px!important;height:26px!important;min-height:0!important;padding:0 2px!important;margin:0!important;border:0!important;border-left:1px solid #e2e8f0!important;border-right:1px solid #e2e8f0!important;border-radius:0!important;background:#fff!important;color:#0f172a!important;text-align:center!important;font-size:12.5px!important;font-weight:700!important;box-shadow:none!important;-moz-appearance:textfield}
 				.ssb-vnc-qty-input::-webkit-outer-spin-button,
 				.ssb-vnc-qty-input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-				.ssb-vnc-qty-fixed{display:inline-flex;align-items:center;height:28px;padding:0 9px;border-radius:6px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12px;font-weight:600;color:#334155}
-				.ssb-vnc-remove-btn{display:inline-flex!important;align-items:center;gap:4px;height:30px!important;min-height:0!important;padding:0 9px!important;margin:0!important;border:1px solid #e2e8f0!important;border-radius:7px!important;background:#fff!important;color:#64748b!important;font-size:12px!important;font-weight:600!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important;cursor:pointer;box-shadow:none!important;transition:all .14s ease}
+				.ssb-vnc-qty-fixed{display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:6px;background:#f1f5f9;border:1px solid #cbd5e1;font-size:12px;font-weight:600;color:#334155}
+				.ssb-vnc-remove-btn{display:inline-flex!important;align-items:center;gap:4px;height:28px!important;min-height:0!important;padding:0 8px!important;margin:0!important;border:1px solid #e2e8f0!important;border-radius:7px!important;background:#fff!important;color:#64748b!important;font-size:12px!important;font-weight:600!important;line-height:1!important;text-transform:none!important;letter-spacing:0!important;cursor:pointer;box-shadow:none!important;transition:all .14s ease}
 				.ssb-vnc-remove-btn:hover{border-color:#fca5a5!important;background:#fef2f2!important;color:#dc2626!important}
+				.woocommerce-checkout-review-order-table tbody td.product-name dl.variation{display:flex!important;flex-wrap:wrap;align-items:baseline;gap:2px 10px;margin:4px 0 0!important;padding:0!important;font-size:12px!important;line-height:1.35!important;color:#64748b!important}
+				.woocommerce-checkout-review-order-table tbody td.product-name dl.variation dt,
+				.woocommerce-checkout-review-order-table tbody td.product-name dl.variation dd{display:inline!important;margin:0!important;padding:0!important;float:none!important;clear:none!important;font-size:12px!important;line-height:1.35!important}
+				.woocommerce-checkout-review-order-table tbody td.product-name dl.variation dt{font-weight:600;color:#475569;margin-right:3px!important}
+				.woocommerce-checkout-review-order-table tbody td.product-name dl.variation dd p{display:inline!important;margin:0!important}
 				@media (max-width:600px){
 					.woocommerce-checkout .woocommerce-billing-fields__field-wrapper,
 					.woocommerce-checkout .woocommerce-shipping-fields__field-wrapper{grid-template-columns:1fr}
@@ -4586,11 +4592,11 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 					.woocommerce-checkout #shipping_city_field{grid-column:1 / -1!important}
 				}
 				<?php if ( $decor_enabled ) : ?>
-				/* ===== SUMSTORE CHECKOUT DECOR PRO v1.5.3 (Rõ nét, phân cấp mạch lạc, triệt tiêu khung trống Flatsome) ===== */
+				/* ===== SUMSTORE CHECKOUT DECOR PRO v1.5.4 (Cân đối 2 cột Sticky + Cuộn gọn SP + Tối ưu Mobile) ===== */
 				body.ssb-vnc-pro-ui #main{background-color:#eef2f6}
-				body.ssb-vnc-pro-ui .woocommerce{max-width:1200px;margin:0 auto;padding:24px 0 56px}
+				body.ssb-vnc-pro-ui .woocommerce{max-width:1200px;margin:0 auto;padding:22px 0 52px}
 				/* 3-Step Checkout Stepper */
-				body.ssb-vnc-pro-ui .ssb-vnc-stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 24px;padding:15px 22px;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 14px -4px rgba(15,23,42,.06)}
+				body.ssb-vnc-pro-ui .ssb-vnc-stepper{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 22px;padding:14px 22px;background:#fff;border:1.5px solid #cbd5e1;border-radius:14px;box-shadow:0 4px 14px -4px rgba(15,23,42,.06)}
 				body.ssb-vnc-pro-ui .ssb-vnc-step{display:inline-flex;align-items:center;gap:9px;text-decoration:none;font-size:13.5px;font-weight:600;color:#64748b;white-space:nowrap;transition:color .16s ease}
 				body.ssb-vnc-pro-ui a.ssb-vnc-step:hover{color:#0f172a}
 				body.ssb-vnc-pro-ui .ssb-vnc-step-num{width:28px;height:28px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;background:#f1f5f9;color:#64748b;border:1.5px solid #cbd5e1;flex-shrink:0}
@@ -4602,15 +4608,15 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				body.ssb-vnc-pro-ui .ssb-vnc-step-line.is-done{background:#10b981}
 				/* Coupon & Notice Bar */
 				body.ssb-vnc-pro-ui .woocommerce-form-coupon-toggle .woocommerce-info,
-				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info{background:#fff!important;border:1.5px solid #cbd5e1!important;border-left:4px solid var(--ssb-vnc-primary)!important;border-radius:10px!important;padding:13px 18px!important;margin:0 0 18px!important;color:#1e293b!important;font-size:13.5px!important;box-shadow:0 2px 8px -2px rgba(15,23,42,.05)!important}
+				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info{background:#fff!important;border:1.5px solid #cbd5e1!important;border-left:4px solid var(--ssb-vnc-primary)!important;border-radius:10px!important;padding:12px 18px!important;margin:0 0 16px!important;color:#1e293b!important;font-size:13.5px!important;box-shadow:0 2px 8px -2px rgba(15,23,42,.05)!important}
 				body.ssb-vnc-pro-ui .woocommerce-form-coupon-toggle .woocommerce-info a,
 				body.ssb-vnc-pro-ui .woocommerce-form-login-toggle .woocommerce-info a{color:var(--ssb-vnc-primary);font-weight:700;text-decoration:underline;text-underline-offset:3px}
-				body.ssb-vnc-pro-ui form.checkout_coupon{background:#fff!important;border:1.5px solid #cbd5e1!important;border-radius:10px!important;padding:18px 20px!important;margin:0 0 20px!important}
+				body.ssb-vnc-pro-ui form.checkout_coupon{background:#fff!important;border:1.5px solid #cbd5e1!important;border-radius:10px!important;padding:16px 18px!important;margin:0 0 18px!important}
 				body.ssb-vnc-pro-ui form.checkout_coupon .button{background:var(--ssb-vnc-primary)!important;color:#fff!important;border-radius:8px!important;height:44px;padding:0 20px;font-weight:700;text-transform:none;letter-spacing:0}
-				/* Main 2-Column Layout — Triệt tiêu hoàn toàn khung phụ & 2 đường gạch trống của Flatsome */
+				/* Main 2-Column Layout — Cân đối 2 cột & triệt tiêu hoàn toàn vạch trống thừa của Flatsome */
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .row.pt-0{align-items:flex-start}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .large-7.col > .col-inner{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
-				body.ssb-vnc-pro-ui #customer_details{background:#fff!important;border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;padding:28px 28px 26px!important;box-shadow:0 8px 24px -6px rgba(15,23,42,.09)!important}
+				body.ssb-vnc-pro-ui #customer_details{background:#fff!important;border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;padding:24px 26px 24px!important;box-shadow:0 8px 24px -6px rgba(15,23,42,.09)!important}
 				body.ssb-vnc-pro-ui #customer_details > div,
 				body.ssb-vnc-pro-ui #customer_details .col-1,
 				body.ssb-vnc-pro-ui #customer_details .col-2,
@@ -4618,17 +4624,16 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields,
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields,
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;margin:0!important;width:100%!important;float:none!important}
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields{padding-bottom:6px!important}
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:empty,
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields:empty{display:none!important}
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:not(:empty),
-				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields:not(:empty){margin-top:20px!important;padding-top:18px!important;border-top:1.5px dashed #cbd5e1!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields{padding-bottom:4px!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:not(:has(#ship-to-different-address)):not(:has(.shipping_address)){display:none!important}
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-shipping-fields:has(#ship-to-different-address),
+				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields:has(textarea){margin-top:18px!important;padding-top:16px!important;border-top:1.5px dashed #cbd5e1!important}
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-additional-fields h3{display:none!important}
-				/* Section Header Band với số thứ tự 1 & 2 rõ nét */
+				/* Section Header Band sát khít 100% mép thẻ (sửa lỗi hụt phải width:100% của Flatsome) */
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3,
-				body.ssb-vnc-pro-ui #order_review_heading{display:flex!important;align-items:center!important;gap:11px!important;font-size:16.5px!important;font-weight:800!important;color:#0f172a!important;text-transform:none!important;letter-spacing:-.01em!important;background:#f8fafc!important;margin:-28px -28px 22px!important;padding:17px 28px!important;border-bottom:1.5px solid #e2e8f0!important;border-radius:10px 10px 0 0!important}
+				body.ssb-vnc-pro-ui #order_review_heading{display:flex!important;align-items:center!important;gap:11px!important;width:auto!important;max-width:none!important;font-size:16px!important;font-weight:800!important;color:#0f172a!important;text-transform:none!important;letter-spacing:-.01em!important;background:#f8fafc!important;margin:-24px -26px 20px!important;padding:15px 26px!important;border-bottom:1.5px solid #e2e8f0!important;border-radius:10px 10px 0 0!important}
 				body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3::before,
-				body.ssb-vnc-pro-ui #order_review_heading::before{content:"1";width:27px;height:27px;border-radius:8px;background:var(--ssb-vnc-primary);color:#fff;font-size:13.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,119,158,.28)}
+				body.ssb-vnc-pro-ui #order_review_heading::before{content:"1";width:26px;height:26px;border-radius:8px;background:var(--ssb-vnc-primary);color:#fff;font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;box-shadow:0 2px 6px rgba(0,119,158,.28)}
 				body.ssb-vnc-pro-ui #order_review_heading::before{content:"2"}
 				/* Input & Label sắc nét, tương phản cao */
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row label{display:block;font-size:13.5px!important;font-weight:600!important;color:#1e293b!important;margin:0 0 6px!important;line-height:1.35}
@@ -4638,7 +4643,7 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{width:100%!important;height:44px;min-height:44px;padding:0 13px;border:1.5px solid #cbd5e1!important;border-radius:8px!important;background-color:#f8fafc!important;color:#0f172a!important;font-size:14px!important;box-shadow:none!important;margin:0!important;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select{padding-right:36px!important}
-				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea{height:auto;min-height:86px;padding:11px 13px;line-height:1.5;resize:vertical}
+				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea{height:auto;min-height:82px;padding:10px 13px;line-height:1.5;resize:vertical}
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text:hover,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea:hover,
 				body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select:hover{border-color:#94a3b8!important;background-color:#fff!important}
@@ -4663,67 +4668,109 @@ if ( ! class_exists( 'SumStore_Core_Booster' ) ) {
 				body.ssb-vnc-pro-ui #ship-to-different-address::before{display:none!important}
 				body.ssb-vnc-pro-ui #ship-to-different-address label{display:inline-flex;align-items:center;gap:9px;font-size:14px!important;font-weight:700!important;color:#0f172a!important;cursor:pointer;margin:0!important}
 				body.ssb-vnc-pro-ui #ship-to-different-address input[type="checkbox"]{width:18px;height:18px;accent-color:var(--ssb-vnc-primary);margin:0}
-				/* Right Sidebar: Sticky Order Summary Card */
+				/* Right Sidebar: Order Summary Card (gọn gàng, tinh tế) */
 				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
-				body.ssb-vnc-pro-ui .checkout-sidebar.has-border{border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;background:#fff!important;padding:28px 26px 26px!important;box-shadow:0 10px 28px -8px rgba(15,23,42,.1)!important;position:sticky;top:24px}
+				body.ssb-vnc-pro-ui .checkout-sidebar.has-border{border:1.5px solid #cbd5e1!important;border-top:3.5px solid var(--ssb-vnc-primary)!important;border-radius:14px!important;background:#fff!important;padding:24px 24px 22px!important;box-shadow:0 10px 28px -8px rgba(15,23,42,.1)!important}
 				body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
-				body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-28px -26px 20px!important;padding:17px 26px!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table{border:0!important;margin:0 0 18px!important;width:100%!important;border-collapse:collapse!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th{font-size:11.5px!important;font-weight:700!important;color:#475569!important;text-transform:uppercase;letter-spacing:.04em;padding:0 0 10px!important;border-bottom:1.5px solid #e2e8f0!important}
+				body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-24px -24px 16px!important;padding:15px 24px!important;width:auto!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table{border:0!important;margin:0 0 14px!important;width:100%!important;border-collapse:collapse!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th{font-size:11.5px!important;font-weight:700!important;color:#475569!important;text-transform:uppercase;letter-spacing:.04em;padding:0 0 8px!important;border-bottom:1.5px solid #e2e8f0!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th.product-total,
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table td.product-total,
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{text-align:right!important;font-variant-numeric:tabular-nums!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td{padding:14px 0!important;border-bottom:1px solid #e2e8f0!important;vertical-align:top;font-size:13.5px!important;color:#1e293b!important;line-height:1.45}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name{padding-right:12px!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name dl.variation{margin:4px 0 0 57px!important;font-size:12px!important;color:#64748b!important}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name .ssb-vnc-item-controls{margin-left:57px}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-size:14px!important;font-weight:700!important;color:#0f172a!important;white-space:nowrap}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td{padding:10px 0!important;border-bottom:1px solid #e2e8f0!important;vertical-align:top;color:#1e293b!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody tr:last-child td{border-bottom:0!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name{padding-right:10px!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-size:13.5px!important;font-weight:700!important;color:#0f172a!important;white-space:nowrap}
 				/* Summary & Highlighted Total Box */
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot{border-top:1.5px solid #e2e8f0}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot th,
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{padding:12px 0!important;border-bottom:1px solid #e2e8f0!important;font-size:13.5px!important;color:#334155!important;background:transparent!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{padding:9px 0!important;border-bottom:1px solid #f1f5f9!important;font-size:13.5px!important;color:#334155!important;background:transparent!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.cart-subtotal td .amount{font-weight:700;color:#0f172a}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total th,
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{padding:15px 12px!important;border-bottom:0!important;background:#fff7ed!important;border-top:2px solid #fdba74!important;font-size:16px!important;font-weight:800!important;color:#0f172a!important}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{padding:12px!important;border-bottom:0!important;background:#fff7ed!important;border-top:2px solid #fdba74!important;font-size:15.5px!important;font-weight:800!important;color:#0f172a!important}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total th{border-radius:10px 0 0 10px}
 				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td{border-radius:0 10px 10px 0}
-				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:21px!important;font-weight:800!important;color:var(--ssb-vnc-accent)!important;white-space:nowrap}
+				body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:20px!important;font-weight:800!important;color:var(--ssb-vnc-accent)!important;white-space:nowrap}
+				/* Desktop Sticky Balance (Cột Thông tin thanh toán bám cuộn + Khung SP cuộn gọn khi nhiều SP) */
+				@media (min-width:850px){
+					body.ssb-vnc-pro-ui #wrapper,
+					body.ssb-vnc-pro-ui #main{overflow:clip!important}
+					body.ssb-vnc-pro-ui form.woocommerce-checkout,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .row.pt-0{overflow:visible!important}
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .large-7.col,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .large-5.col{position:sticky!important;top:88px!important;align-self:flex-start!important}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead,
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot,
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody tr{display:table;width:100%;table-layout:fixed}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody{display:block;max-height:310px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#cbd5e1 transparent;padding-right:4px}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody::-webkit-scrollbar{width:5px}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody::-webkit-scrollbar-thumb{background:#cbd5e1;border-radius:99px}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table thead th.product-total,
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total{width:106px}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot th{width:48%;text-align:left!important}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot td{width:52%;text-align:right!important}
+				}
 				/* Payment Methods Radio Cards */
-				body.ssb-vnc-pro-ui #payment{background:transparent!important;border:0!important;margin-top:8px}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods{list-style:none!important;margin:0 0 18px!important;padding:16px 0 0!important;border-top:1.5px solid #e2e8f0!important;display:flex;flex-direction:column;gap:10px}
-				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:13px 15px;margin:0!important;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
+				body.ssb-vnc-pro-ui #payment{background:transparent!important;border:0!important;margin-top:6px}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods{list-style:none!important;margin:0 0 14px!important;padding:13px 0 0!important;border-top:1.5px solid #e2e8f0!important;display:flex;flex-direction:column;gap:8px}
+				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method{background:#f8fafc;border:1.5px solid #cbd5e1;border-radius:10px;padding:11px 14px;margin:0!important;transition:border-color .16s ease,background-color .16s ease,box-shadow .16s ease}
 				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method:has(input:checked){background:#f0f9ff;border-color:var(--ssb-vnc-primary);box-shadow:0 0 0 1.5px var(--ssb-vnc-primary)}
 				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > label{display:inline-flex!important;align-items:center;gap:8px;font-size:13.5px!important;font-weight:700!important;color:#0f172a!important;cursor:pointer;margin:0!important}
 				body.ssb-vnc-pro-ui #payment ul.wc_payment_methods li.wc_payment_method > input[type="radio"]{accent-color:var(--ssb-vnc-primary);width:17px;height:17px;margin:0 6px 0 0;vertical-align:middle}
-				body.ssb-vnc-pro-ui #payment div.payment_box{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;border-radius:8px!important;padding:10px 13px!important;margin:10px 0 0!important;font-size:12.5px!important;line-height:1.55!important;box-shadow:none!important}
+				body.ssb-vnc-pro-ui #payment div.payment_box{background:#fff!important;color:#334155!important;border:1px solid #cbd5e1!important;border-radius:8px!important;padding:9px 12px!important;margin:9px 0 0!important;font-size:12.5px!important;line-height:1.5!important;box-shadow:none!important}
 				body.ssb-vnc-pro-ui #payment div.payment_box::before{display:none!important}
 				body.ssb-vnc-pro-ui #payment .place-order{padding:0!important;margin:0!important}
-				body.ssb-vnc-pro-ui .woocommerce-privacy-policy-text{font-size:12px!important;color:#64748b!important;line-height:1.5;margin-bottom:14px!important}
+				body.ssb-vnc-pro-ui .woocommerce-privacy-policy-text{font-size:12px!important;color:#64748b!important;line-height:1.5;margin:0 0 12px!important}
 				/* Focal Primary Place Order Button */
-				body.ssb-vnc-pro-ui #place_order{width:100%!important;min-height:52px!important;padding:14px 22px!important;border:0!important;border-radius:10px!important;background:var(--ssb-vnc-accent)!important;color:#fff!important;font-size:15.5px!important;font-weight:800!important;letter-spacing:.03em!important;text-transform:uppercase!important;cursor:pointer;box-shadow:0 8px 20px -4px rgba(217,56,30,.42)!important;transition:transform .16s cubic-bezier(.16,1,.3,1),filter .16s ease!important}
+				body.ssb-vnc-pro-ui #place_order{width:100%!important;min-height:50px!important;padding:13px 22px!important;border:0!important;border-radius:10px!important;background:var(--ssb-vnc-accent)!important;color:#fff!important;font-size:15.5px!important;font-weight:800!important;letter-spacing:.03em!important;text-transform:uppercase!important;cursor:pointer;box-shadow:0 8px 20px -4px rgba(217,56,30,.42)!important;transition:transform .16s cubic-bezier(.16,1,.3,1),filter .16s ease!important}
 				body.ssb-vnc-pro-ui #place_order:hover{filter:brightness(.93);transform:translateY(-1px)}
 				body.ssb-vnc-pro-ui #place_order:active{transform:translateY(0)}
 				/* Quiet Trust Strip */
-				body.ssb-vnc-pro-ui .ssb-vnc-trust-strip{margin-top:16px;padding:14px 14px 2px;border-top:1.5px solid #e2e8f0;display:flex;flex-direction:column;gap:8px}
-				body.ssb-vnc-pro-ui .ssb-vnc-trust-item{display:flex;align-items:center;gap:9px;font-size:12.5px;font-weight:500;color:#334155;line-height:1.4}
+				body.ssb-vnc-pro-ui .ssb-vnc-trust-strip{margin-top:13px;padding:12px 4px 0;border-top:1.5px solid #e2e8f0;display:flex;flex-direction:column;gap:6px}
+				body.ssb-vnc-pro-ui .ssb-vnc-trust-item{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;color:#334155;line-height:1.4}
 				body.ssb-vnc-pro-ui .ssb-vnc-trust-item svg{color:var(--ssb-vnc-primary);flex-shrink:0}
-				/* Mobile & Tablet Responsive */
+				/* Tablet & Mobile Responsive — Tối ưu thao tác chạm, chống zoom iOS, cuộn tự nhiên không kẹt */
 				@media (max-width:849px){
-					body.ssb-vnc-pro-ui .woocommerce{padding:14px 0 36px}
-					body.ssb-vnc-pro-ui .ssb-vnc-stepper{gap:8px;padding:12px 14px;margin-bottom:16px;justify-content:space-between}
+					body.ssb-vnc-pro-ui .woocommerce{padding:12px 6px 36px}
+					body.ssb-vnc-pro-ui .ssb-vnc-stepper{gap:8px;padding:11px 14px;margin-bottom:14px;justify-content:space-between;border-radius:12px}
 					body.ssb-vnc-pro-ui .ssb-vnc-step-label{font-size:12px}
-					body.ssb-vnc-pro-ui .ssb-vnc-step-line{max-width:22px}
+					body.ssb-vnc-pro-ui .ssb-vnc-step-line{max-width:24px}
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .large-7.col,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .large-5.col{position:static!important;top:auto!important}
 					body.ssb-vnc-pro-ui #customer_details,
 					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border,
-					body.ssb-vnc-pro-ui .checkout-sidebar.has-border{padding:20px 18px!important;position:static}
+					body.ssb-vnc-pro-ui .checkout-sidebar.has-border{padding:18px 16px!important;border-radius:12px!important;position:static!important}
 					body.ssb-vnc-pro-ui #customer_details .woocommerce-billing-fields > h3,
 					body.ssb-vnc-pro-ui .large-5.col .col-inner.has-border #order_review_heading,
-					body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-20px -18px 18px!important;padding:14px 18px!important}
-					body.ssb-vnc-pro-ui .large-5.col{margin-top:18px}
+					body.ssb-vnc-pro-ui .checkout-sidebar.has-border #order_review_heading{margin:-18px -16px 16px!important;padding:13px 16px!important;font-size:15.5px!important;width:auto!important}
+					body.ssb-vnc-pro-ui .large-5.col{margin-top:16px}
 				}
 				@media (max-width:600px){
+					body.ssb-vnc-pro-ui .woocommerce{padding:10px 4px 32px}
+					body.ssb-vnc-pro-ui .ssb-vnc-stepper{padding:10px 12px;gap:6px}
+					body.ssb-vnc-pro-ui .ssb-vnc-step-num{width:24px;height:24px;font-size:11.5px}
 					body.ssb-vnc-pro-ui .ssb-vnc-step.is-upcoming .ssb-vnc-step-label{display:none}
-					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name dl.variation,
-					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name .ssb-vnc-item-controls{margin-left:0}
+					/* Chống iOS Safari tự động phóng to khi bấm vào ô nhập liệu */
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row textarea,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select,
+					body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__rendered{font-size:16px!important}
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row input.input-text,
+					body.ssb-vnc-pro-ui form.woocommerce-checkout .form-row select,
+					body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single{height:46px!important;min-height:46px!important}
+					body.ssb-vnc-pro-ui .select2-container--default .select2-selection--single .select2-selection__rendered{line-height:44px!important}
+					/* Nút +/- và Xóa to rõ dễ bấm bằng ngón tay trên điện thoại */
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-name:has(.ssb-vnc-item-thumb){padding-left:52px!important;min-height:62px}
+					body.ssb-vnc-pro-ui .ssb-vnc-item-thumb{width:42px!important;height:42px!important;min-width:42px;top:10px}
+					body.ssb-vnc-pro-ui .ssb-vnc-item-title{font-size:13px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-box{height:34px}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-btn{width:34px!important;height:32px!important;font-size:16px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-qty-input{width:36px!important;height:32px!important;font-size:14px!important}
+					body.ssb-vnc-pro-ui .ssb-vnc-remove-btn{height:34px!important;padding:0 10px!important;font-size:12.5px!important}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tbody td.product-total .amount{font-size:13px!important}
+					body.ssb-vnc-pro-ui .woocommerce-checkout-review-order-table tfoot tr.order-total td .amount{font-size:18.5px!important}
+					body.ssb-vnc-pro-ui #place_order{min-height:52px!important;font-size:15.5px!important}
 				}
 				<?php endif; ?>
 			</style>
